@@ -7,7 +7,7 @@
  * Bei jeder Änderung an App-Dateien CACHE_VERSION hochzählen — sonst sehen installierte Handys
  * die neue Version nicht. Die App zeigt dann „Dostupna je nova verzija — Osvježi".
  */
-var CACHE_VERSION = 'seona-v147';
+var CACHE_VERSION = 'seona-v148';
 var MAP_CACHE = 'seona-karta-v4';
 var SHELL = [
   './', 'index.html', 'styles.css', 'config.js', 'manifest.webmanifest',
@@ -21,7 +21,7 @@ var SHELL = [
   'icons/icon-192-hell2.png', 'icons/icon-512-hell2.png', 'icons/icon-maskable-512-hell2.png', 'icons/apple-touch-icon-hell2.png',
   'icons/objekti/hochsitz_kanzel.svg', 'icons/objekti/hochsitz_leiter.svg', 'icons/objekti/drueckjagdbock.svg', 'icons/objekti/bodensitz.svg',
   'icons/objekti/kirrung.svg', 'icons/objekti/salzlecke.svg', 'icons/objekti/suhle.svg', 'icons/objekti/fuetterung.svg',
-  'icons/objekti/schranke.svg', 'icons/objekti/kamera.svg', 'icons/objekti/zentrale.svg', 'icons/objekti/jagdhuette.svg'
+  'icons/objekti/schranke.svg', 'icons/objekti/kamera.svg', 'icons/objekti/zentrale.svg', 'icons/objekti/jagdhuette.svg', 'icons/objekti/biljeska.svg'
 ];
 
 self.addEventListener('install', function (event) {

@@ -121,6 +121,52 @@ function touchpadPinch(map) {
 }
 /** Markierungsfarbe auf der Karte = Hauptaktion: hell Weinrot, dunkel Kupfer. */
 function akzentFarbe() { return (getComputedStyle(document.documentElement).getPropertyValue('--primary') || '').trim() || '#dd985f'; }
+/**
+ * Kacheln, die ohne Netz nicht kamen (z. B. kein Empfang, Telefonat ohne Datenverbindung), später erneut holen:
+ * nach kurzer Pause, sobald wieder Netz da ist und wenn die App wieder in den Vordergrund kommt.
+ * Leaflet selbst versucht eine fehlgeschlagene Kachel nie wieder → die Karte blieb streifenweise leer.
+ */
+function kachelnNachladen(layer) {
+  var offen = {}, n = 0, timer = null, versuch = 0;
+  function nochmal() {
+    timer = null;
+    if (!layer._map || navigator.onLine === false) return;
+    var keys = Object.keys(offen);
+    if (!keys.length) return;
+    versuch++;
+    keys.forEach(function (k) {
+      var x = offen[k]; delete offen[k];
+      if (!x.img.isConnected) return;
+      x.img.src = layer.getTileUrl(x.coords) + '?n=' + (++n);
+    });
+  }
+  function bald(ms) { if (!timer) timer = setTimeout(nochmal, ms); }
+  layer.on('tileerror', function (e) {
+    offen[layer._tileCoordsToKey(e.coords)] = { img: e.tile, coords: e.coords };
+    if (versuch < 6) bald(3000 * Math.pow(2, Math.min(versuch, 3)));
+  });
+  layer.on('tileload', function (e) { delete offen[layer._tileCoordsToKey(e.coords)]; });
+  layer.on('tileunload', function (e) { delete offen[layer._tileCoordsToKey(e.coords)]; });
+  function sofort() { versuch = 0; clearTimeout(timer); timer = null; bald(300); }
+  function sichtbar() { if (document.visibilityState === 'visible') sofort(); }
+  window.addEventListener('online', sofort);
+  document.addEventListener('visibilitychange', sichtbar);
+  layer.on('remove', function () {
+    clearTimeout(timer);
+    window.removeEventListener('online', sofort);
+    document.removeEventListener('visibilitychange', sichtbar);
+  });
+}
+/** Lädt ein Symbolbild nicht (offline, nicht im Speicher), statt „?“ einen schlichten Punkt zeigen. */
+function symbolErsatz(box) {
+  box.addEventListener('error', function (e) {
+    var img = e.target;
+    if (!img || img.tagName !== 'IMG' || !img.closest('.obj-marker')) return;
+    var m = img.closest('.obj-marker');
+    img.remove();
+    m.classList.add('ohne-bild');
+  }, true);
+}
 var KARTE_RAND = 0.6;
 function kartenGrenzen(map, meta, onResize) {
   function minZoom() {
@@ -695,10 +741,12 @@ var Karta = (function () {
     map = L.map('map', { zoomControl: false, attributionControl: true, zoomSnap: 0.25, wheelPxPerZoomLevel: 45, wheelDebounceTime: 10, bounceAtZoomLimits: false, minZoom: meta.minZoom, maxZoom: 18, maxBounds: grenzen, maxBoundsViscosity: 0.6, preferCanvas: true });
     kartenGrenzen(map, meta, zentrieren);
     rahmenMaske(map, meta);
-    L.tileLayer(MapOffline.prefix() + '/{z}/{x}/{y}.jpg', {
+    var kacheln = L.tileLayer(MapOffline.prefix() + '/{z}/{x}/{y}.jpg', {
       minZoom: meta.minZoom, maxZoom: 18, maxNativeZoom: meta.maxNativeZoom, bounds: meta.bounds,
       attribution: 'Seona Eko · QField-karta (DGU, OSM, HŠ)'
     }).addTo(map);
+    kachelnNachladen(kacheln);
+    symbolErsatz(map.getContainer());
     // keine +/−-Knöpfe: Zoomen mit zwei Fingern (wie in Karten-Apps)
     // Quellenzeile links unten, damit sie nie den Plus-Knopf (rechts unten) verdeckt
     if (map.attributionControl) map.attributionControl.setPosition('bottomleft');

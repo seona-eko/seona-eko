@@ -1124,3 +1124,6 @@ body.map-full .map-zurueck{top:calc(env(safe-area-inset-top,0px) + 12px);}
 .inst-steps li{background:var(--paper);border:1px solid var(--line);color:var(--ink);}
 .inst-steps li svg{color:var(--primary);}
 .overlay .logo,.overlay svg.logo,.overlay .setup-logo{color:var(--primary);}
+
+/* Symbol ohne Bild (offline nicht geladen): schlichter Punkt statt „?“ */
+.obj-marker.ohne-bild::before{content:'';position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--primary);box-shadow:0 0 0 2px var(--paper);}
