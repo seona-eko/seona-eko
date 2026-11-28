@@ -1127,3 +1127,11 @@ body.map-full .map-zurueck{top:calc(env(safe-area-inset-top,0px) + 12px);}
 
 /* Symbol ohne Bild (offline nicht geladen): schlichter Punkt statt „?“ */
 .obj-marker.ohne-bild::before{content:'';position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--primary);box-shadow:0 0 0 2px var(--paper);}
+
+/* Handy quer, Notch rechts: Kartenknöpfe und Leisten rücken nur auf dieser Seite um die Notch ein (links nimmt die Menüleiste sie auf) */
+@media (min-width: 720px), (orientation: landscape) and (max-height: 540px){
+  .map-tools{right:calc(var(--in-r) + 12px);}
+  .map-fab{right:calc(var(--in-r) + 14px);}
+  .mess-bar,.place-bar{right:calc(var(--in-r) + 12px);}
+  .map-banner{right:calc(var(--in-r) + 80px);}
+}
