@@ -77,7 +77,7 @@
         '<p>' + esc(UI.fmtDate(String(l.datum).slice(0, 10), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + (l.vodja ? ' · ' + esc(t('lblVodja')) + ': ' + esc(l.vodja) : '') + '</p></div>' +
         (isPast || s.length ? '<button type="button" class="btn primary block" id="lov-add" style="margin-bottom:12px">' + ICONS.plus + esc(t('addToLov')) + '</button>' : '') +
         '<div class="grid-2"><div class="tile"><div class="t-label">' + ICONS.list + esc(t('tileStrecke')) + '</div><div class="t-value">' + s.length + '</div><div class="t-sub">' + esc(t('pieces')) + '</div></div>' +
-        '<a class="tile" href="#/lovkarta/' + encodeURIComponent(l.id) + '"><div class="t-label">' + ICONS.pin + esc(t('stands')) + '</div><div class="t-value">' + stands.length + '</div><div class="t-sub">' + esc(stands.length ? t('standsSummary', { n: stands.length, b: besetzt }) : (sudionici.length ? t('participantsN', { n: sudionici.length }) : '—')) + '</div></a></div>' +
+        '<a class="tile" href="#/lovkarta/' + encodeURIComponent(l.id) + '"><div class="t-label">' + ICONS.pin + esc(t('stands')) + '</div><div class="t-value">' + stands.length + '</div><div class="t-sub">' + esc(stands.length ? t('standsTaken', { b: besetzt }) : (sudionici.length ? t('participantsN', { n: sudionici.length }) : '—')) + '</div></a></div>' +
         // Eine Liste der Stücke; darüber nur die Summen je Wildart als kleine Zeile (keine zweite Aufstellung)
         (s.length ? '<div class="section-title"><h2>' + esc(t('lovStrecke')) + '</h2><span class="hint">' +
           esc(Object.keys(bySpecies).map(function (v) { return I18n.species(v) + ' ' + bySpecies[v].n; }).join(' · ')) + '</span></div>' +

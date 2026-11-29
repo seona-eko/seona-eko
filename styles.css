@@ -1135,3 +1135,8 @@ body.map-full .map-zurueck{top:calc(env(safe-area-inset-top,0px) + 12px);}
   .mess-bar,.place-bar{right:calc(var(--in-r) + 12px);}
   .map-banner{right:calc(var(--in-r) + 80px);}
 }
+
+/* Karte wird im Hintergrund offline gespeichert: dünner Balken ganz oben statt Hinweis über dem Inhalt */
+.karte-laden{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);height:3px;z-index:130;pointer-events:none;transition:opacity .35s;}
+.karte-laden i{display:block;height:100%;background:var(--primary);transform:scaleX(0);transform-origin:0 50%;transition:transform .4s ease;}
+.karte-laden.weg{opacity:0;}

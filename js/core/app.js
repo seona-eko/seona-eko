@@ -393,12 +393,27 @@ var App = (function () {
     if (mapAuto || !navigator.onLine || !window.MapOffline || !('caches' in window)) return;
     if (await MapOffline.status()) return;
     mapAuto = true;
+    // Fortschritt als dünner Balken oben (verdeckt nichts); die Karte zeigt ihn zusätzlich als Text
+    var balken = document.createElement('div');
+    balken.className = 'karte-laden';
+    balken.setAttribute('role', 'progressbar');
+    balken.setAttribute('aria-label', I18n.t('mapAutoSaving', { p: 0 }));
+    balken.innerHTML = '<i></i>';
+    document.body.appendChild(balken);
+    var melde = function (p) {
+      window.KartenLaden = p == null ? null : { p: p };
+      balken.firstChild.style.transform = 'scaleX(' + ((p || 0) / 100) + ')';
+      balken.setAttribute('aria-valuenow', String(p || 0));
+      document.dispatchEvent(new CustomEvent('kartenladen', { detail: p }));
+    };
+    melde(0);
     try {
-      var res = await MapOffline.download(function (d, n) {
-        if (d % 100 === 0) UI.toast(I18n.t('mapAutoSaving', { p: Math.round(d / n * 100) }), { timeout: 4000 });
-      });
+      var res = await MapOffline.download(function (d, n) { melde(Math.round(d / n * 100)); });
       if (!res.failed) UI.toast(I18n.t('mapAutoDone'));
     } catch (e) {}
+    melde(null);
+    balken.classList.add('weg');
+    setTimeout(function () { balken.remove(); }, 400);
     mapAuto = false;
   }
 

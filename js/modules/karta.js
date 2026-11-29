@@ -718,6 +718,16 @@ var Karta = (function () {
     b.className = 'map-banner';
     b.innerHTML = '<span>' + esc(t('mapNotSaved')) + '</span><button type="button" class="btn small dark">' + esc(t('saveMap')) + '</button>';
     ov.appendChild(b);
+    // Speichert die App die Karte gerade von selbst, nur den Fortschritt zeigen (kein zweiter Knopf)
+    var laeuft = function (p) {
+      if (!b.isConnected) { document.removeEventListener('kartenladen', aufLaden); return; }
+      if (p == null) { MapOffline.status().then(function (ok) { if (ok) b.remove(); else { b.querySelector('span').textContent = t('mapNotSaved'); b.querySelector('button').hidden = false; } }); return; }
+      b.querySelector('span').textContent = t('mapAutoSaving', { p: p });
+      b.querySelector('button').hidden = true;
+    };
+    var aufLaden = function (e) { laeuft(e.detail); };
+    document.addEventListener('kartenladen', aufLaden);
+    if (window.KartenLaden) laeuft(window.KartenLaden.p);
     b.querySelector('button').onclick = async function () {
       var btn = this; btn.disabled = true;
       var span = b.querySelector('span');
