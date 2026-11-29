@@ -382,6 +382,7 @@ var App = (function () {
     el.querySelector('#inst-later').onclick = function () {
       try { sessionStorage.setItem('seona_inst_later', '1'); } catch (e) {}
       el.remove();
+      Tutorial.maybeShow();
     };
     window.addEventListener('appinstalled', function () { el.remove(); });
   }

@@ -162,6 +162,7 @@ var Tutorial = (function () {
     if (!App.isUprava() || el) return;
     if (await DB.get('tourDone')) return;
     if (document.getElementById('setup').classList.contains('show')) return;
+    if (document.querySelector('.overlay.install')) return; // erst nach dem Installationshinweis
     App.go('#/home');
     open();
   }
