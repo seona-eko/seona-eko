@@ -91,7 +91,8 @@ var App = (function () {
     // Ohne Kopfzeile (Handy hochkant): derselbe Stand als Punkt am Menüpunkt „Mehr“ (Kupfer = wartet, Rot = Problem)
     var mehr = document.querySelector('#bottomnav a[data-nav="vise"]');
     if (mehr) {
-      if (cls) mehr.setAttribute('data-sync', cls); else mehr.removeAttribute('data-sync');
+      // nur ohne Netz und ohne Wartendes kein Punkt (grau verwirrte nur: „Alles gesendet“ steht ja da)
+      if (cls && !(cls === 'offline' && !n)) mehr.setAttribute('data-sync', cls); else mehr.removeAttribute('data-sync');
       mehr.setAttribute('title', label);
     }
   }
@@ -255,9 +256,10 @@ var App = (function () {
       nav.innerHTML = want === 'gost'
         ? '<a href="#/gost" data-nav="gost"><span data-icon="calendar"></span><span data-i18n="navProgram"></span><i class="ind"></i></a>' +
           '<a href="#/karta" data-nav="karta"><span data-icon="map"></span><span data-i18n="navKarta"></span><i class="ind"></i></a>' +
+          '<a href="#/wetter" data-nav="wetter"><span data-icon="wPartly"></span><span data-i18n="navWetter"></span><i class="ind"></i></a>' +
           '<a href="#/gostinfo" data-nav="gostinfo"><span data-icon="info"></span><span data-i18n="navInfos"></span><i class="ind"></i></a>'
         : teamNav;
-      nav.style.gridTemplateColumns = want === 'gost' ? 'repeat(3,1fr)' : '';
+      nav.style.gridTemplateColumns = want === 'gost' ? 'repeat(4,1fr)' : '';
       injectIcons(nav);
     }
     I18n.apply(nav);

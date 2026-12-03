@@ -33,7 +33,7 @@ var Kontakt = (function () {
 var Gost = (function () {
   var esc = UI.esc, t = I18n.t;
   var CENTER = [45.452, 17.957];
-  var REGELN = ['gA1', 'gA2', 'gA3', 'gA4', 'gA5', 'gA6'];
+  var REGELN = ['gA1', 'gA2', 'gA3', 'gA4', 'gA5', 'gA6'], REGEL_ICON = { gA1: 'seat', gA2: 'shield', gA3: 'alert', gA4: 'check', gA5: 'phone', gA6: 'homeward' };
   var H = 3600e3;
 
   function langLinks() {
@@ -110,7 +110,7 @@ var Gost = (function () {
         '<path class="l2" d="M0 96 C50 84 90 92 140 86 C190 78 230 92 280 86 C330 78 360 90 390 86 L390 110 L0 110 Z"/></svg>' +
       langLinks() +
       '<div class="g-hi"><span class="g-date">' + esc(UI.fmtLong(now)) + '</span>' +
-        '<h1>' + esc(t('gHi_' + ts.gruss) + (me && me.ime ? ', ' + me.ime.split(' ')[0] : '')) + '</h1>' +
+        '<h1>' + esc(t('gHi_' + ts.gruss) + (me && me.anrede ? ', ' + me.anrede : '')) + '</h1>' +
         '<span class="g-line">' + esc(zeile) + '</span></div></section>';
   }
 
@@ -155,18 +155,6 @@ var Gost = (function () {
       '<a class="g-circle main" href="' + esc(Kontakt.telUrl(g.telefon)) + '" aria-label="' + esc(t('call') + ' ' + g.ime) + '">' + ICONS.phone + '</a></div>';
   }
 
-  function draussen(ts) {
-    var c = Wetter.current();
-    var sonne = t('sunrise') + ' ' + UI.fmtTime(ts.s.rise) + ' · ' + t('sunset') + ' ' + UI.fmtTime(ts.s.set);
-    if (!c) return '<a class="g-row g-out" href="#/wetter"><span class="g-who"><span class="g-lbl">' + esc(t('gOutside')) + '</span>' +
-      '<span>' + esc(navigator.onLine ? '…' : t('weatherOffline')) + '</span><small>' + esc(sonne) + '</small></span></a>';
-    var k = Wetter.kind(c.weather_code);
-    var wind = t('windFrom', { d: Wetter.dirName(c.wind_direction_10m, I18n.lang()) }) + ' · ' + Math.round(c.wind_speed_10m) + ' km/h';
-    return '<a class="g-row g-out" href="#/wetter" aria-label="' + esc(t('weatherTitle')) + '"><span class="g-who"><span class="g-lbl">' + esc(t('gOutside')) + '</span>' +
-      '<span>' + esc(t('w_' + k) + ', ' + wind) + '</span><small>' + esc(sonne) + '</small></span>' +
-      '<b class="g-temp">' + Math.round(c.temperature_2m) + '°</b></a>';
-  }
-
   // Glasstreifen hinter der Statusleiste ausblenden, solange oben der Himmel zu sehen ist
   function himmelOben() {
     var h = document.documentElement;
@@ -202,7 +190,6 @@ var Gost = (function () {
         (App.isGost() ? '' : '<p class="g-preview">' + esc(t('guestPreviewNote')) + '</p>') +
         programm(d.liste, d.me, now) +
         begleiter(d.contacts, naechster && naechster.a.pratitelj) +
-        draussen(ts) +
         '<p class="g-small">' + esc(t('gSeasonHint')) + ' <a href="#/gostinfo">' + esc(t('gAnsitzRules')) + '&nbsp;→</a></p>' +
         '<a class="g-sos" href="tel:112">' + esc(t('emergency')) + ' 112</a>' +
         '</div></div>';
@@ -219,19 +206,26 @@ var Gost = (function () {
     nav: 'gostinfo',
     render: function () {
       var d = daten(), today = UI.todayISO();
-      var offen = LOVOSTAJ.groups.filter(function (g) {
+      var offeneGr = LOVOSTAJ.groups.filter(function (g) {
         return g.vrsta !== 'Ostalo' && g.rows.some(function (r) { return Lovostaj.isOpen(r, today); });
-      }).map(function (g) { return t(g.key); });
+      });
       return (App.isGost() ? '' : UI.back('#/gost', t('navGost'))) +
-        '<div class="page-head"><h1>' + esc(t('navInfos')) + '</h1></div>' +
         '<div class="g-info">' +
-        '<section><h2>' + esc(t('gAnsitzRules')) + '</h2><ol class="safety">' + REGELN.map(function (k) { return '<li>' + esc(t(k)) + '</li>'; }).join('') + '</ol>' +
-          '<p class="g-small">' + esc(t('gAnsitzNote')) + '</p></section>' +
-        '<section><h2>' + esc(t('gSeasonToday')) + '</h2><p>' + esc(offen.length ? offen.join(' · ') : t('nothingOpen')) + '</p>' +
-          '<p class="g-small">' + esc(t('gSeasonHint')) + ' <a href="#/lovostaj">' + esc(t('allSeasons')) + '&nbsp;→</a></p></section>' +
-        '<section><h2>' + esc(t('gContact')) + '</h2><div class="panel contact-panel">' + Kontakt.block(d.contacts, { emergency: true }) + '</div></section>' +
-        '<p class="legal">' + esc(t('gLegalAnsitz')) + '</p>' +
-        '<div class="btn-row"><button type="button" class="btn small ghost" id="g-code">' + esc(t('changeCode')) + '</button></div></div>';
+        '<header class="gi-kopf"><span class="gi-marke">Seona Eko</span><h1>' + esc(t('navInfos')) + '</h1></header>' +
+        // Heute Jagdzeit: Wildarten als ruhige Kacheln mit Symbol
+        '<section class="gi-karte"><h2>' + esc(t('gSeasonToday')) + '</h2>' +
+          (offeneGr.length ? '<ul class="gi-wild">' + offeneGr.map(function (g) {
+            return '<li><span class="gi-wild-i">' + ICONS.forSpecies(g.vrsta) + '</span><span>' + esc(t(g.key)) + '</span></li>';
+          }).join('') + '</ul>' : '<p class="gi-leer">' + esc(t('nothingOpen')) + '</p>') +
+          '<a class="gi-link" href="#/lovostaj">' + esc(t('allSeasons')) + '&nbsp;→</a></section>' +
+        // Regeln auf dem Sitz: nummeriert, je mit kleinem Symbol
+        '<section class="gi-karte"><h2>' + esc(t('gAnsitzRules')) + '</h2><ol class="gi-regeln">' + REGELN.map(function (k, i) {
+          return '<li><span class="gi-regel-i">' + (ICONS[REGEL_ICON[k]] || '') + '</span><span class="gi-regel-t">' + esc(t(k)) + '</span></li>';
+        }).join('') + '</ol><p class="gi-fuss">' + esc(t('gAnsitzNote')) + '</p></section>' +
+        '<section class="gi-karte gi-kontakt"><h2>' + esc(t('gContact')) + '</h2>' + Kontakt.block(d.contacts, { emergency: false }) + '</section>' +
+        '<a class="gi-notruf" href="tel:112">' + ICONS.phone + '<span><b>' + esc(t('emergency')) + '</b><small>112</small></span></a>' +
+        '<p class="gi-legal">' + esc(t('gLegalAnsitz')) + '</p>' +
+        '<div class="gi-code"><button type="button" class="btn small ghost" id="g-code">' + esc(t('changeCode')) + '</button></div></div>';
     },
     mount: function (el) {
       var c = el.querySelector('#g-code'); if (c) c.onclick = function () { App.openSetup(false); };

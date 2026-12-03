@@ -219,6 +219,8 @@ var Store = (function () {
     kontakti: function () { return (snap && snap.kontakti) || []; },
     gosti: function () { return mergeById(snap && snap.gosti, 'gost').sort(function (a, b) { return String(a.od).localeCompare(String(b.od)); }); },
     ansitzi: function () { return mergeById(snap && snap.ansitzi, 'ansitz'); },
+    /** Gäste: Zentrale, Jagdhütten und eigene Hochsitze (vom Server ausgewählt). */
+    mjesta: function () { return (snap && snap.mjesta) || []; },
     gostCode: function () { return (snap && snap.gostCode) || ''; },
     /** Gäste: Summen je Lovište/Art/Klasse/Geschlecht (keine Einzelabschüsse). */
     gostCounts: function () { return (snap && snap.counts) || []; },

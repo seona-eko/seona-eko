@@ -127,6 +127,7 @@ var Objekti = (function () {
         }
         if (st.foto) rec.fotoNew = st.foto;
         await Store.queueUpsert('objekt', rec);
+        if (isNotiz(rec.art || st.art) && typeof Karta !== 'undefined' && Karta.zeigeNotizen) Karta.zeigeNotizen();
         api.close();
         UI.haptic();
         UI.toast(navigator.onLine ? t('savedSending') : t('savedLocal'));

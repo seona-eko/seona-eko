@@ -220,8 +220,8 @@ var Karta = (function () {
 
   function saveLayers() {}
 
-  // Gäste: nur Kartenbild (Namen, Wege, Gewässer, Relief) und eigener Standort.
-  // Keine Reviergrenzen, Einrichtungen, Abschussorte, Abteilungen, Treffpunkte, kein Eintragen.
+  // Gäste: Kartenbild, eigener Standort, Zentrale, Jagdhütten und nur der eigene Hochsitz bzw. Stand.
+  // Keine Reviergrenzen, anderen Einrichtungen, Abschussorte, Abteilungen, kein Eintragen.
   function guest() { return App.isGost(); }
 
   function render(ctx) {
@@ -834,20 +834,42 @@ var Karta = (function () {
     if (Number(l.sastanakLat)) pts.push([l.sastanakLat, l.sastanakLon]);
     if (pts.length && !ctx._fitted) { map.fitBounds(pts, { padding: [70, 70], maxZoom: 16 }); ctx._fitted = true; }
   }
+  /**
+   * Schild über einem Punkt als eigener Marker mit niedriger Ebene: andere Stände und Symbole liegen darüber,
+   * das Schild verdeckt also nie einen Stand (sonst stand „Ihr Stand: Nr. 1“ über Stand 5).
+   */
+  function schild(ll, text, hoch) {
+    return L.marker(ll, { interactive: false, keyboard: false, zIndexOffset: -500,
+      icon: L.divIcon({ className: '', iconSize: [0, 0], iconAnchor: [0, 0], html: '<span class="karte-schild" style="--hoch:' + (hoch || 22) + 'px">' + esc(text) + '</span>' }) });
+  }
   function drawGastStaende(ctx) {
     if (layers.lovFocus) { map.removeLayer(layers.lovFocus); layers.lovFocus = null; }
     var g = L.layerGroup(), mein = null, heute = UI.todayISO();
+    // Zentrale, Jagdhütten und der eigene Hochsitz (der Server schickt nur diese)
+    Store.mjesta().forEach(function (o) {
+      if (!(Number(o.lat) && Number(o.lon))) return;
+      var m = L.marker([o.lat, o.lon], { icon: objIcon(o, map.getZoom()), zIndexOffset: o.moj ? 900 : 600, title: Objekti.name(o) });
+      if (o.moj) g.addLayer(schild([o.lat, o.lon], t('gYourSeat'), 32));
+      m.on('click', function () { if (mode === 'messen') return; openGastOrt(o); });
+      g.addLayer(m);
+    });
     Store.lovovi().forEach(function (l) {
       if (String(l.datum).slice(0, 10) < heute && (!ctx.query || ctx.query.lov !== l.id)) return;
       (l.staende || []).forEach(function (st) {
         if (!(Number(st.lat) && Number(st.lon))) return;
-        var m = L.marker([st.lat, st.lon], { icon: standIcon(st.nr, st.moj ? 'mein' : 'frei', st.moj ? t('gYourStand', { n: st.nr }) : ''), zIndexOffset: st.moj ? 950 : 700, interactive: false });
-        if (st.moj) mein = [st.lat, st.lon];
+        var m = L.marker([st.lat, st.lon], { icon: standIcon(st.nr, st.moj ? 'mein' : 'frei'), zIndexOffset: st.moj ? 950 : 700, interactive: false });
+        if (st.moj) { mein = [st.lat, st.lon]; g.addLayer(schild(mein, t('gYourStandShort'), 26)); }
         g.addLayer(m);
       });
     });
     layers.lovFocus = g.addTo(map);
     if (mein && ctx.query && ctx.query.lov && !ctx._fitted) { map.setView(mein, 16); ctx._fitted = true; }
+  }
+  /** Gast tippt Zentrale, Hütte oder seinen Hochsitz an: Name und Weg dorthin. */
+  function openGastOrt(o) {
+    UI.openSheet('<div class="eyebrow-sm">' + esc(o.moj ? t('gYourSeat') : I18n.objekt(o.art)) + '</div><h2>' + esc(Objekti.name(o)) + '</h2>' +
+      (o.moj && o.datum ? '<p class="sheet-sub">' + esc(UI.fmtDate(o.datum, { weekday: 'long', day: 'numeric', month: 'long' })) + '</p>' : '') +
+      '<a class="btn primary block" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + o.lat + ',' + o.lon + '">' + ICONS.pin + esc(t('gRoute')) + '</a>', null, { noFocus: true });
   }
   function lovNow(id) { return Store.lovovi().filter(function (x) { return x.id === id; })[0]; }
   async function speichereStaende(l, liste) {
@@ -866,7 +888,10 @@ var Karta = (function () {
     function leiste() {
       var akt = lovNow(id), list = LovStaende(akt), besetzt = list.filter(function (x) { return x.strijelac; }).length;
       ov.querySelector('[data-st-add] span').textContent = t('standN', { n: naechsteNr() });
-      ov.querySelector('#st-info').textContent = (akt.naziv || t('lovDefaultName')) + ' · ' + (list.length ? t('standsSummary', { n: list.length, b: besetzt }) : t('standHint'));
+      // Name der Jagd steht schon oben im Zurück-Knopf; hier nur die Zahlen, zwei kurze Zeilen statt drei umbrochener
+      var info = ov.querySelector('#st-info');
+      if (list.length) { var z = t('standsSummary', { n: list.length, b: besetzt }).split(' · '); info.innerHTML = '<b>' + esc(z[0]) + '</b>' + (z[1] ? '<small>' + esc(z[1]) + '</small>' : ''); }
+      else info.textContent = t('standHint');
     }
     ov.innerHTML = '<svg class="crosshair" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="24" cy="24" r="10"/><path d="M24 2v12M24 34v12M2 24h12M34 24h12"/></svg>' +
       '<div class="mess-bar glass"><div class="mess-wert"><span id="st-info"></span></div><div class="mess-knoepfe">' +
@@ -911,9 +936,9 @@ var Karta = (function () {
 
   function startAdd() {
     if (!map) return;
-    // Beim Eintragen alles zeigen, was man gerade anlegen kann (Einrichtungen und Notizen)
-    if (!show.objekti || !show.biljeske) {
-      show.objekti = true; show.biljeske = true; saveLayers(); drawData({ query: {} });
+    // Beim Eintragen die Einrichtungen zeigen; Notizen bleiben, wie sie eingestellt sind (erst eine neue Notiz blendet sie ein)
+    if (!show.objekti) {
+      show.objekti = true; saveLayers(); drawData({ query: {} });
       ebenenMarke();
     }
     placeMode(t('placeHint'), function (pos) { Objekti.openForm({ lat: pos.lat, lon: pos.lon }); });
@@ -959,7 +984,12 @@ var Karta = (function () {
     onData: function () { if (map && mode !== 'place') drawData(aktCtx || { query: {} }); }
   });
 
-  return { startMove: startMove, isOpen: function () { return !!map; }, objIcon: objIcon };
+  /** Neue Notiz gespeichert: Notizen einblenden, sonst wäre sie gleich wieder unsichtbar. */
+  function zeigeNotizen() {
+    if (!map || show.biljeske) return;
+    show.biljeske = true; drawData(aktCtx || { query: {} }); ebenenMarke();
+  }
+  return { startMove: startMove, isOpen: function () { return !!map; }, objIcon: objIcon, zeigeNotizen: zeigeNotizen };
 })();
 
 /**

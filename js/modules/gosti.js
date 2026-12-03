@@ -124,6 +124,7 @@ var Gosti = (function () {
   function openGuestForm(g) {
     UI.openSheet('<h2>' + esc(g ? t('editGuest') : t('newGuest')) + '</h2><form id="f" novalidate>' +
       '<div class="field"><label class="field-label req" for="ime">' + esc(t('guestName')) + '</label><input type="text" id="ime" value="' + esc(g ? g.ime : '') + '"></div>' +
+      '<div class="field"><label class="field-label" for="anr">' + esc(t('guestAddress')) + '</label><input type="text" id="anr" value="' + esc(g ? g.anrede || '' : '') + '" placeholder="' + esc(t('phGuestAddress')) + '"></div>' +
       '<div class="grid-2"><div class="field"><label class="field-label" for="od">' + esc(t('stayFrom')) + '</label><input type="date" id="od" value="' + esc(g ? String(g.od || '').slice(0, 10) : UI.todayISO()) + '"></div>' +
       '<div class="field"><label class="field-label" for="do">' + esc(t('stayTo')) + '</label><input type="date" id="do" value="' + esc(g ? String(g.do || '').slice(0, 10) : '') + '"></div></div>' +
       '<div class="field"><span class="field-label">' + esc(t('lblLang')) + '</span><div class="seg" id="jz">' + ['hr', 'en', 'de'].map(function (l) {
@@ -143,7 +144,7 @@ var Gosti = (function () {
         var ime = el.querySelector('#ime').value.trim();
         if (!ime) { var e = el.querySelector('#err'); e.textContent = t('errGuestName'); e.hidden = false; return; }
         // Gast-ID: zufällig und lang genug, dass sie nicht zu erraten ist (steckt im QR-Link)
-        var rec = { id: g ? g.id : 'g-' + Store.uuid().replace(/-/g, '').slice(0, 20), ime: ime, od: el.querySelector('#od').value, do: el.querySelector('#do').value, jezik: jezik, oruzje: oruzje, napomena: el.querySelector('#nap').value.trim(),
+        var rec = { id: g ? g.id : 'g-' + Store.uuid().replace(/-/g, '').slice(0, 20), ime: ime, anrede: el.querySelector('#anr').value.trim(), od: el.querySelector('#od').value, do: el.querySelector('#do').value, jezik: jezik, oruzje: oruzje, napomena: el.querySelector('#nap').value.trim(),
           kod: (g && g.kod) || noviKod() };
         await Store.queueUpsert('gost', rec);
         api.close(); App.syncNow({ quiet: true });
@@ -154,8 +155,15 @@ var Gosti = (function () {
 
   function openAnsitzForm(g, a) {
     var guides = Store.kontakti().map(function (k) { return k.ime; });
-    var seats = Store.objekti().filter(function (o) { return ['kanzel', 'leiter', 'bodensitz', 'drueckjagdbock'].indexOf(o.art) !== -1 && o.stanje !== 'uklonjen'; })
-      .map(function (o) { return Objekti.name(o) + (o.lokacija ? ' (' + Strecke.shortLov(o.lokacija) + ')' : ''); });
+    // Sitz aus der Liste → seine ID geht mit, damit der Gast genau diesen Hochsitz auf seiner Karte sieht
+    var seatObj = Store.objekti().filter(function (o) { return ['kanzel', 'leiter', 'bodensitz', 'drueckjagdbock'].indexOf(o.art) !== -1 && o.stanje !== 'uklonjen'; })
+      .map(function (o) { return { id: o.id, txt: Objekti.name(o) + (o.lokacija ? ' (' + Strecke.shortLov(o.lokacija) + ')' : '') }; });
+    var seats = seatObj.map(function (s) { return s.txt; });
+    function seatId(txt) {
+      var s = seatObj.filter(function (x) { return x.txt === txt; })[0];
+      if (s) return s.id;
+      return a && a.ceka === txt ? (a.cekaId || '') : ''; // Text unverändert → bisherige Zuordnung behalten
+    }
     UI.openSheet('<h2>' + esc(a ? t('editAnsitz') : t('newAnsitz')) + '</h2><p class="sheet-sub">' + esc(g.ime) + '</p><form id="f" novalidate>' +
       '<div class="grid-2"><div class="field"><label class="field-label req" for="d">' + esc(t('lblDatum')) + '</label><input type="date" id="d" value="' + esc(a ? String(a.datum).slice(0, 10) : UI.todayISO()) + '"></div>' +
       '<div class="field"><label class="field-label" for="pov">' + esc(t('gReturn')) + '</label><input type="text" id="pov" value="' + esc(a ? a.povratak : '') + '" placeholder="' + esc(t('phReturn')) + '"></div></div>' +
@@ -171,7 +179,7 @@ var Gosti = (function () {
         ev.preventDefault();
         var d = el.querySelector('#d').value; if (!d) return;
         await Store.queueUpsert('ansitz', { id: a ? a.id : Store.uuid(), gostId: g.id, datum: d, polazak: el.querySelector('#pol').value.trim(),
-          ceka: el.querySelector('#ck').value.trim(), povratak: el.querySelector('#pov').value.trim(), pratitelj: el.querySelector('#pr').value.trim(), napomena: el.querySelector('#nap').value.trim() });
+          ceka: el.querySelector('#ck').value.trim(), cekaId: seatId(el.querySelector('#ck').value.trim()), povratak: el.querySelector('#pov').value.trim(), pratitelj: el.querySelector('#pr').value.trim(), napomena: el.querySelector('#nap').value.trim() });
         api.close(); App.syncNow({ quiet: true });
       };
       var del = el.querySelector('#del');

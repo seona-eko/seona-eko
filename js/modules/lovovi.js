@@ -91,7 +91,8 @@
         }).join('') + '</ul></div>'
           : '<div class="panel"><p class="hint" style="margin:0 0 ' + (App.isUprava() ? '12px' : '0') + '">' + esc(t('standsEmpty')) + '</p>' +
             (App.isUprava() ? '<a class="btn block" href="#/lovkarta/' + encodeURIComponent(l.id) + '">' + ICONS.pin + esc(t('standsOnMap')) + '</a>' : '') + '</div>') +
-        (sudionici.length ? '<div class="section-title"><h2>' + esc(t('participants')) + '</h2></div><div class="panel"><div class="chips" style="flex-wrap:wrap">' + sudionici.map(function (p) { return '<span class="badge plain muted">' + esc(p) + '</span>'; }).join('') + '</div></div>' : '') +
+        // Teilnehmer nur ohne Stände: mit Ständen zeigt die Ständeliste alle Schützen (die Freitextliste war unvollständig)
+        (sudionici.length && !stands.length ? '<div class="section-title"><h2>' + esc(t('participants')) + '</h2></div><div class="panel"><div class="chips" style="flex-wrap:wrap">' + sudionici.map(function (p) { return '<span class="badge plain muted">' + esc(p) + '</span>'; }).join('') + '</div></div>' : '') +
         '<div class="section-title"><h2>' + esc(t('gMeeting')) + '</h2>' + (App.isUprava() ? '<a href="#/lovkarta/' + encodeURIComponent(l.id) + '?meet=1">' + esc(l.sastanakLat ? t('onMap') : t('meetSet')) + '</a>' : '') + '</div>' +
         '<div class="panel"><p style="margin:0">' + esc(l.sastanak || t('meetNone')) + '</p>' +
         (l.napomenaGost ? '<p class="hint" style="margin:8px 0 0;white-space:pre-wrap"><b>' + esc(t('lblNapomenaGost')) + ':</b> ' + esc(l.napomenaGost) + '</p>' : '') + '</div>' +
