@@ -163,7 +163,7 @@
       }).join('') + '</div>' +
       '<div class="field-label" style="margin-top:14px">' + esc(t('qPiece')) + '</div><div class="q-stueck" id="q-stueck"></div>' +
       '<div id="q-trofej"></div>' +
-      '<div class="field" style="margin-top:12px"><label class="field-label req" for="q-kg">' + esc(t('lblTezinaShort')) + '</label><div class="unit-wrap"><input type="number" id="q-kg" inputmode="decimal" min="1" step="0.5"><span>kg</span></div></div>' +
+      '<div class="field" style="margin-top:12px"><label class="field-label" for="q-kg">' + esc(t('lblTezinaShort')) + '</label><div class="unit-wrap"><input type="number" id="q-kg" inputmode="decimal" min="1" step="0.5"><span>kg</span></div></div>' +
       (stands.length ? '<div class="field-label">' + esc(t('lblStand')) + '</div><div class="q-staende" id="q-staende">' + stands.map(function (x) {
         return '<button type="button" data-st="' + esc(x.id) + '" aria-pressed="false">' + esc(String(x.nr)) + '</button>';
       }).join('') + '</div>' : '') +
@@ -255,9 +255,9 @@
         var data = { vrsta: q.species, spol: q.stueck.spol, dobnaKlasa: q.stueck.klasa, klaseV: 2, tezina: v('q-kg'), brojMarkice: '', lovac: lovac,
           napomena: v('q-nap'), lokacija: reviere.length > 1 ? (q.revier || '') : (reviere[0] || ''), datum: String(l.datum).slice(0, 10), nacinLova: 'Prigon/pogon', lovId: l.id,
           stajaliste: q.stand ? q.stand.id : '', lat: '', lon: '', zona: '', vrijemeOdstrjela: '' };
-        if (!data.tezina || !data.lovac) return fail(t('errRequired'));
+        if (!data.lovac) return fail(t('errRequired'));
         if (!data.lokacija) return fail(t('errLovRevierStueck'));
-        if (!(Number(data.tezina) > 0)) return fail(t('errTezina'));
+        if (data.tezina && !(Number(data.tezina) > 0)) return fail(t('errTezina'));
         if (q.trofej === 'vrhovi') {
           var n = Number(v('rog-vrhovi'));
           if (!(n >= 2 && n <= 30) || Math.round(n) !== n) return fail(t('errVrhovi'));
@@ -274,7 +274,7 @@
         App.syncNow({ quiet: true });
         UI.haptic && UI.haptic();
         q.n++;
-        UI.toast(kategorija(data.vrsta, data.spol, data.dobnaKlasa, I18n.lang()) + ' · ' + data.tezina + ' kg — ' + t('saved'));
+        UI.toast(kategorija(data.vrsta, data.spol, data.dobnaKlasa, I18n.lang()) + (Number(data.tezina) > 0 ? ' · ' + data.tezina + ' kg' : '') + ' — ' + t('saved'));
         // Für das nächste Stück leeren; Wildart bleibt
         el.querySelector('#q-kg').value = ''; el.querySelector('#q-nap').value = '';
         q.stueck = null; q.stand = null; q.lovac = ''; q.trofej = null; setzeRevier(''); el.querySelector('#q-trofej').innerHTML = '';

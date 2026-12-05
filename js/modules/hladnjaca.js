@@ -23,7 +23,8 @@
     return { byId: byId, inCold: inCold, out: out, without: without };
   }
 
-  function title(r) { return r ? Strecke.title(r) + ' · ' + r.tezina + ' kg' : t('unknownPiece'); }
+  function kg(r) { return Number(r.tezina) > 0 ? ' · ' + r.tezina + ' kg' : ''; }
+  function title(r) { return r ? Strecke.title(r) + kg(r) : t('unknownPiece'); }
   function sub(w, r) { return (r ? (r.brojMarkice ? '#' + r.brojMarkice + ' · ' : '') + Strecke.shortLov(r.lokacija) + ' · ' : '') + t('sinceDate', { d: UI.fmtDate(String(w.hladnjacaOd).slice(0, 10)) }); }
 
   function rowCold(w, r) {
@@ -39,7 +40,7 @@
         : '<div class="panel">' + UI.emptyState('cold', t('coldEmpty'), t('coldEmptyText')) + '</div>') +
       (D.without.length ? '<div class="section-title"><h2>' + esc(t('notInCold')) + '</h2></div><div class="panel flush"><ul class="list">' +
         D.without.map(function (r) {
-          return '<li><div class="row"><span class="r-icon">' + ICONS.forSpecies(r.vrsta) + '</span><span class="r-main"><span class="r-title">' + esc(Strecke.title(r) + ' · ' + r.tezina + ' kg') + '</span>' +
+          return '<li><div class="row"><span class="r-icon">' + ICONS.forSpecies(r.vrsta) + '</span><span class="r-main"><span class="r-title">' + esc(Strecke.title(r) + kg(r)) + '</span>' +
             '<span class="r-sub">' + esc((r.brojMarkice ? '#' + r.brojMarkice + ' · ' : '') + UI.fmtDay(r.datum)) + '</span></span>' +
             '<button type="button" class="btn small" data-put="' + esc(r.id) + '">' + esc(t('putInCold')) + '</button></div></li>';
         }).join('') + '</ul></div>' : '') +

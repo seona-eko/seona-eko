@@ -67,7 +67,7 @@ var Strecke = (function () {
       : (wb && wb.hladnjacaOd && !wb.predanoDatum ? '<span class="r-kalt" title="' + esc(t('inCold')) + '" aria-label="' + esc(t('inCold')) + '">' + ICONS.cold + '</span>' : '');
     return '<li><button type="button" class="row" data-id="' + esc(r.id) + '">' +
       '<span class="r-icon">' + ICONS.forSpecies(r.vrsta) + '</span>' +
-      '<span class="r-main"><span class="r-title">' + esc(title(r)) + ' · <span class="num">' + esc(r.tezina) + ' kg</span></span>' +
+      '<span class="r-main"><span class="r-title">' + esc(title(r)) + (Number(r.tezina) > 0 ? ' · <span class="num">' + esc(r.tezina) + ' kg</span>' : '') + '</span>' +
       '<span class="r-sub">' + esc(UI.fmtDay(r.datum) + (r.vrijemeOdstrjela ? ' ' + r.vrijemeOdstrjela : '')) + ' · ' + esc(r.zona ? r.zona : shortLov(r.lokacija)) + ' · ' + esc(r.lovac) + '</span></span>' +
       '<span class="r-end">' + end + (r.brojMarkice ? '<span class="num" style="display:block;margin-top:3px">#' + esc(r.brojMarkice) + '</span>' : '') + '</span></button></li>';
   }
@@ -133,7 +133,7 @@ var Strecke = (function () {
       // Geweih (nur wenn erfasst): Enden als Zahl bzw. Schaufelstufe; Bewertung erst nach dem Nachtrag
       [/^\d+$/.test(String(r.rogovlje || '')) ? t('lblVrhovi') : t('lblLopata'), /^\d+$/.test(String(r.rogovlje || '')) ? String(r.rogovlje) : I18n.lopata(r.rogovlje)],
       [t('lblTrofejMasa'), r.trofejMasa !== '' && r.trofejMasa != null ? String(r.trofejMasa).replace('.', ',') : ''], [t('lblCic'), r.trofejCic !== '' && r.trofejCic != null ? String(r.trofejCic).replace('.', ',') : ''],
-      [t('lblTezina'), r.tezina + ' kg']
+      [t('lblTezina'), Number(r.tezina) > 0 ? r.tezina + ' kg' : '']
     ];
     var ortZeit = [
       [t('lblDatum'), UI.fmtDate(r.datum) + (r.vrijemeOdstrjela ? ' · ' + r.vrijemeOdstrjela : '')], [t('lblLoviste'), r.lokacija], [t('lblMjesto'), r.zona],
