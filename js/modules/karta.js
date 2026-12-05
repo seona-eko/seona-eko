@@ -88,18 +88,22 @@ function touchpadPinch(map) {
   /* Zoomen wie beim Zusammenziehen am Handy (Leaflet TouchZoom): während der Bewegung wird das vorhandene Kartenbild nur
      skaliert (_move mit pinch), neue Kacheln lädt die Karte erst, wenn die Finger kurz stillstehen (_moveEnd).
      Vorher wurde bei jedem kleinen Schritt neu gezoomt → Kacheln luden ständig nach, die Karte flackerte und wurde blass. */
-  function zoomUm(cp, z) {
-    z = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), z));
-    if (!aktiv) { map._stop(); map._moveStart(true, false); aktiv = true; }
+  function schieben(cp, z) {
     var halb = map.getSize().divideBy(2), scale = map.getZoomScale(z);
     var mitte = map.containerPointToLatLng(halb.add(cp.subtract(halb).multiplyBy(1 - 1 / scale)));
     map._move(mitte, z, { pinch: true, round: false });
+  }
+  function zoomUm(cp, z) {
+    z = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), z));
+    if (!aktiv) { map._stop(); map._moveStart(true, false); aktiv = true; }
+    schieben(cp, z);
     clearTimeout(ende);
     ende = setTimeout(function () {
-      aktiv = false; map._moveEnd(true);
-      // auf die nächste Viertelstufe einrasten: krumme Zoomwerte ließen Kacheln verrutschen oder leer bleiben
+      // Auf die nächste Viertelstufe einrasten (krumme Zoomwerte ließen Kacheln verrutschen) — noch innerhalb der Bewegung.
+      // Früher danach ein zweites setZoomAround ohne Animation: Leaflet warf dabei alle Kacheln weg → Karte kurz schwarz.
       var fest = map._limitZoom(map.getZoom());
-      if (Math.abs(fest - map.getZoom()) > 1e-6) map.setZoomAround(cp, fest, { animate: false });
+      if (Math.abs(fest - map.getZoom()) > 1e-6) schieben(cp, fest);
+      aktiv = false; map._moveEnd(true);
     }, 160);
   }
   // Chrome/Firefox/Edge: Zusammenziehen kommt als Mausrad mit Strg in vielen kleinen Schritten. Normales Mausrad bleibt bei Leaflet.
