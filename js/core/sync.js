@@ -88,7 +88,7 @@ var Sync = (function () {
         try {
           result.pullStartedAt = Date.now();
           var b = await API.call('batch', code, {
-            uredjaj: device, pull: !!opts.pull,
+            uredjaj: device, pull: !!opts.pull, kljuc: await Store.sichereKljuc(),
             items: plain.map(function (e) { return { key: e.key, kind: e.kind, entity: e.entity, data: e.data }; })
           }, 60000);
           var byKey = {};

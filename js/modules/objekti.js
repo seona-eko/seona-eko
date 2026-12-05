@@ -23,17 +23,20 @@ var Objekti = (function () {
     if (!o) return;
     var up = App.isUprava();
     var kv = [[t('lblLoviste'), o.lokacija], [t('objStanje'), isNotiz(o.art) ? '' : I18n.stanje(o.stanje)], [t('lblNapomena'), o.napomena],
+      [t('lblMass'), Karta.massText(o.oblik)],
       [t('lblGps'), o.lat + ', ' + o.lon], [t('lastChange'), (o.updatedBy || '') + (o.updatedAt ? ' · ' + UI.fmtStamp(Number(o.updatedAt)) : '')]]
       .filter(function (x) { return x[1] && String(x[1]).trim(); });
     UI.openSheet('<div style="display:flex;gap:12px;align-items:center"><img alt="" src="' + (ICONS.objekt[o.art] || '') + '" style="width:40px;height:40px">' +
       '<div><h2 style="margin:0">' + esc(name(o)) + '</h2>' + (isNotiz(o.art) ? '' : '<span class="badge ' + (BADGE[o.stanje] || 'muted') + '">' + esc(I18n.stanje(o.stanje || 'dobro')) + '</span>') +
+      (o.vlasnik ? ' <span class="badge plain">' + esc(t('visMe')) + '</span>' : '') +
       (o._pending ? ' <span class="badge muted">' + esc(t('stPending')) + '</span>' : '') + '</div></div>' +
       (o._error ? '<p class="error-msg">' + esc(o._error) + '</p>' : '') +
       '<dl class="kv">' + kv.map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>' +
       '<div id="obj-photo"></div>' +
       '<div class="stack" style="margin-top:12px">' +
       '<button type="button" class="btn dark block" data-report>' + ICONS.edit + esc(up ? t('edit') : t('reportState')) + '</button>' +
-      (up ? '<div class="btn-row"><button type="button" class="btn" data-move>' + ICONS.move + esc(t('move')) + '</button>' +
+      // gespeicherte Strecke/Fläche: Verschieben würde nur das Zeichen bewegen, nicht die Linie → nur Löschen
+      (up ? '<div class="btn-row">' + (o.oblik ? '' : '<button type="button" class="btn" data-move>' + ICONS.move + esc(t('move')) + '</button>') +
         '<button type="button" class="btn danger" data-del>' + ICONS.trash + esc(t('delete')) + '</button></div>' : '') +
       '</div>', function (el, api) {
       var box = el.querySelector('#obj-photo');
@@ -63,25 +66,34 @@ var Objekti = (function () {
     }, { noFocus: true });
   }
 
-  /** opts: { lat, lon } für neu, { id } für bestehend */
+  /**
+   * opts: { lat, lon } für neu, { id } für bestehend.
+   * Gespeicherte Messung: { lat, lon, oblik: {pts, zu}, naziv, onSaved } → immer Notiz, vorgewählt „Nur ich“.
+   */
   async function openForm(opts) {
     var o = opts.id ? byId(opts.id) : null;
     var up = App.isUprava();
     var limited = o && !up; // Jäger an bestehender Einrichtung: nur Zustand, Bemerkung, Foto
     var lastArt = norm((await DB.get('lastObjArt')) || 'kanzel');
-    var st = { art: o ? norm(o.art) : lastArt, stanje: o ? (o.stanje || 'dobro') : 'dobro', foto: '' };
+    var mitForm = !!(opts.oblik || (o && o.oblik));
+    var st = { art: mitForm ? 'biljeska' : o ? norm(o.art) : lastArt, stanje: o ? (o.stanje || 'dobro') : 'dobro', foto: '',
+      privat: o ? !!o.vlasnik : !!opts.oblik };
+    await Store.sichereKljuc();
     var lok = o ? o.lokacija : await Geo.lovisteAt(opts.lat, opts.lon);
     var stanja = STANJA.concat(o && o.stanje === 'uklonjen' ? ['uklonjen'] : []); // alter Wert bleibt sichtbar
 
     var html = '<h2>' + esc(o ? (limited ? t('reportState') : t('editObjekt')) : t('newObjekt')) + '</h2>' +
       '<p class="sheet-sub">' + esc(lok || t('outsideGrounds')) + (o ? ' · ' + esc(name(o)) : '') + '</p>' +
       '<form id="obj-form" novalidate>' +
-      (limited ? '' : '<div class="field"><span class="field-label req">' + esc(t('objArt')) + '</span><div class="icon-grid" id="art-grid">' +
+      (limited ? '' : (mitForm ? '' : '<div class="field"><span class="field-label req">' + esc(t('objArt')) + '</span><div class="icon-grid" id="art-grid">' +
         ARTEN.map(function (a) {
           return '<button type="button" data-art="' + a + '" aria-pressed="' + (st.art === a) + '"><img alt="" src="' + ICONS.objekt[a] + '"><span>' + esc(I18n.objekt(a)) + '</span></button>';
-        }).join('') + '</div></div>' +
+        }).join('') + '</div></div>') +
         '<div class="grid-2" id="obj-names"><div class="field" id="obj-broj-wrap"><label class="field-label" for="obj-broj">' + esc(t('objBroj')) + '</label><input type="text" id="obj-broj" value="' + esc(o ? o.broj : '') + '" inputmode="text"></div>' +
-        '<div class="field"><label class="field-label" id="obj-naziv-label" for="obj-naziv">' + esc(t('objNaziv')) + '</label><input type="text" id="obj-naziv" value="' + esc(o ? o.naziv : '') + '"></div></div>') +
+        '<div class="field"><label class="field-label" id="obj-naziv-label" for="obj-naziv">' + esc(t('objNaziv')) + '</label><input type="text" id="obj-naziv" value="' + esc(o ? o.naziv : (opts.naziv || '')) + '"></div></div>') +
+      (limited ? '' : '<div class="field" id="vis-wrap"><span class="field-label">' + esc(t('visLabel')) + '</span><div class="seg" id="vis-seg">' +
+        '<button type="button" data-vis="alle" aria-pressed="' + !st.privat + '">' + esc(t('visAll')) + '</button>' +
+        '<button type="button" data-vis="ich" aria-pressed="' + st.privat + '">' + esc(t('visMe')) + '</button></div></div>') +
       '<div class="field" id="stanje-wrap"><span class="field-label">' + esc(t('objStanje')) + '</span><div class="seg" id="stanje-seg">' +
       stanja.map(function (s) { return '<button type="button" data-st="' + s + '" aria-pressed="' + (st.stanje === s) + '">' + esc(I18n.stanje(s)) + '</button>'; }).join('') + '</div>' +
       '</div>' +
@@ -97,6 +109,7 @@ var Objekti = (function () {
         var bw = el.querySelector('#obj-broj-wrap'), sw = el.querySelector('#stanje-wrap'), nl = el.querySelector('#obj-naziv-label'), ng = el.querySelector('#obj-names');
         if (bw) bw.hidden = n;
         if (sw) sw.hidden = n;
+        var vw = el.querySelector('#vis-wrap'); if (vw) vw.hidden = !n; // „Nur ich“ gibt es nur für Notizen
         if (nl) nl.textContent = t(n ? 'objTitel' : 'objNaziv');
         if (ng) ng.classList.toggle('grid-2', !n);
         var ta = el.querySelector('#obj-nap'); if (ta) ta.placeholder = n ? '' : t('phObjNapomena');
@@ -105,6 +118,9 @@ var Objekti = (function () {
         b.onclick = function () { st.art = b.getAttribute('data-art'); UI.$$('#art-grid button', el).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); forArt(); };
       });
       forArt();
+      UI.$$('#vis-seg button', el).forEach(function (b) {
+        b.onclick = function () { st.privat = b.getAttribute('data-vis') === 'ich'; UI.$$('#vis-seg button', el).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); };
+      });
       UI.$$('#stanje-seg button', el).forEach(function (b) {
         b.onclick = function () { st.stanje = b.getAttribute('data-st'); UI.$$('#stanje-seg button', el).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); };
       });
@@ -121,14 +137,17 @@ var Objekti = (function () {
         } else {
           var notiz = isNotiz(st.art);
           rec = { id: o ? o.id : Store.uuid(), art: st.art, broj: notiz ? '' : el.querySelector('#obj-broj').value.trim(), naziv: el.querySelector('#obj-naziv').value.trim(),
-            stanje: notiz ? 'dobro' : st.stanje, napomena: nap, lokacija: lok || '' };
+            stanje: notiz ? 'dobro' : st.stanje, napomena: nap, lokacija: lok || '',
+            vlasnik: notiz && st.privat ? Store.kljuc() : '' };
           if (!o) { rec.lat = opts.lat; rec.lon = opts.lon; }
-          await DB.set('lastObjArt', st.art);
+          if (!o && opts.oblik) rec.oblik = JSON.stringify(opts.oblik);
+          if (!opts.oblik) await DB.set('lastObjArt', st.art);
         }
         if (st.foto) rec.fotoNew = st.foto;
         await Store.queueUpsert('objekt', rec);
         if (isNotiz(rec.art || st.art) && typeof Karta !== 'undefined' && Karta.zeigeNotizen) Karta.zeigeNotizen();
         api.close();
+        if (opts.onSaved) opts.onSaved();
         UI.haptic();
         UI.toast(navigator.onLine ? t('savedSending') : t('savedLocal'));
         App.syncNow({ quiet: true });

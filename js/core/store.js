@@ -19,7 +19,17 @@ var Store = (function () {
     return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
   }
 
+  // Geräteschlüssel: zufällig, einmal pro Gerät. „Nur für mich“-Notizen tragen ihn (vlasnik); der Server schickt sie nur hierher.
+  var kljuc = '';
+  async function sichereKljuc() {
+    if (kljuc) return kljuc;
+    kljuc = (await DB.get('kljuc')) || '';
+    if (!kljuc) { kljuc = uuid(); await DB.set('kljuc', kljuc); }
+    return kljuc;
+  }
+
   async function load() {
+    await sichereKljuc();
     snap = (await DB.get('pull')) || null;
     outbox = await DB.outboxAll();
     emit();
@@ -38,7 +48,7 @@ var Store = (function () {
       if (!code) return 'auth';
       var startedAt = Date.now();
       try {
-        var res = await API.call('pull', code, { gostId: (await DB.get('gostId')) || '', lang: I18n.lang() }, 45000);
+        var res = await API.call('pull', code, { gostId: (await DB.get('gostId')) || '', lang: I18n.lang(), kljuc: await sichereKljuc() }, 45000);
         await applyPull(res, startedAt);
         return 'ok';
       } catch (err) {
@@ -195,6 +205,8 @@ var Store = (function () {
     reloadOutbox: reloadOutbox,
     onChange: function (fn) { listeners.push(fn); },
     uuid: uuid,
+    kljuc: function () { return kljuc; },
+    sichereKljuc: sichereKljuc,
     snapshot: function () { return snap; },
     outbox: function () { return outbox.slice(); },
     strecke: strecke,

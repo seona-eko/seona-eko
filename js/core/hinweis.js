@@ -59,7 +59,7 @@ var Hinweis = (function () {
         ziel: { go: g ? '#/gosti/' + encodeURIComponent(g.id) : '#/gosti' } });
     });
     (next.objekti || []).forEach(function (o) {
-      if (o.deleted) return;
+      if (o.deleted || o.vlasnik) return; // eigene private Notizen/Strecken: keine Mitteilung
       var alt = pO[o.id], ziel = { go: '#/karta?lat=' + o.lat + '&lon=' + o.lon };
       if (!alt) {
         add({ id: 'objekt:' + o.id, icon: ICONS.seat, kat: t('hwKarte'), wer: wer(o), ts: o.updatedAt, titel: t('hwObjNeu', { o: objName(o) }), sub: Strecke.shortLov(o.lokacija), ziel: ziel });

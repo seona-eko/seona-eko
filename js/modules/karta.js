@@ -409,6 +409,7 @@ var Karta = (function () {
     map.getContainer().style.setProperty('--obj-s', (0.6 + 0.4 * f).toFixed(3));
   }
 
+  var NOTIZ_FARBE = '#c9a55a'; // Messing: hebt sich von Reviergrenzen und Messlinie ab
   function drawData(ctx) {
     if (!map) return;
     ['objekti', 'biljeske', 'odstrjel', 'lovFocus'].forEach(function (k) { if (layers[k]) { map.removeLayer(layers[k]); layers[k] = null; } });
@@ -427,6 +428,17 @@ var Karta = (function () {
         var m = L.marker([o.lat, o.lon], { icon: objIcon(o, map.getZoom()), keyboard: true, title: notiz ? (o.naziv || I18n.objekt(o.art)) : I18n.objekt(o.art) + (o.broj ? ' ' + o.broj : '') });
         m.on('click', function () { if (mode === 'messen') return; Objekti.openDetail(o.id); });
         (notiz ? n : g).addLayer(m);
+        // gespeicherte Messung: Linie bzw. Fläche dazu (antippen = dieselbe Notiz)
+        var f = notiz ? leseOblik(o.oblik) : null;
+        if (f) {
+          var farbe = NOTIZ_FARBE, ll = f.pts.map(function (p) { return [p[0], p[1]]; });
+          var form = f.zu ? L.polygon(ll, { color: farbe, weight: 3, opacity: .95, fillColor: farbe, fillOpacity: .16 })
+            : L.polyline(ll, { color: farbe, weight: 3.5, opacity: .95, lineCap: 'round', lineJoin: 'round' });
+          form.on('click', function () { if (mode === 'messen') return; Objekti.openDetail(o.id); });
+          // dunkler Rand darunter: auf heller wie dunkler Karte lesbar (wie bei den Reviergrenzen)
+          n.addLayer((f.zu ? L.polygon : L.polyline)(ll, { color: '#14110d', weight: 6.5, opacity: .3, fill: false, interactive: false }));
+          n.addLayer(form);
+        }
       });
       if (zeigeObj) layers.objekti = g.addTo(map);
       if (zeigeNotiz) layers.biljeske = n.addTo(map);
@@ -606,6 +618,25 @@ var Karta = (function () {
   }
   // Laptop (Maus/Touchpad, kein Touch): Messpunkte per Klick, Gummiband folgt dem Mauszeiger. Handy: Fadenkreuz in der Mitte.
   function mitMaus() { return navigator.maxTouchPoints === 0 && !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches); }
+  /** Linie/Fläche einer Notiz: {pts:[[lat,lon]…], zu} (als JSON gespeichert) → Objekt oder null. */
+  function leseOblik(v) {
+    var f = v;
+    if (typeof v === 'string') { try { f = v ? JSON.parse(v) : null; } catch (e) { f = null; } }
+    return f && Array.isArray(f.pts) && f.pts.length > 1 ? f : null;
+  }
+  function laenge(pts, zu) {
+    var s = 0, ll = pts.map(function (p) { return L.latLng(p[0], p[1]); });
+    for (var i = 1; i < ll.length; i++) s += ll[i - 1].distanceTo(ll[i]);
+    if (zu) s += ll[ll.length - 1].distanceTo(ll[0]);
+    return s;
+  }
+  /** „1,69 km“ bzw. „3,2 ha · Umfang 820 m“ für das Infoblatt. */
+  function massText(v) {
+    var f = leseOblik(v);
+    if (!f) return '';
+    if (f.zu) return fmtFlaeche(flaecheM2(f.pts.map(function (p) { return L.latLng(p[0], p[1]); }))) + ' · ' + t('perimeterShort', { d: fmtDist(laenge(f.pts, true)) });
+    return fmtDist(laenge(f.pts, false));
+  }
   var PAUSE_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>';
   var PLAY_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
   function fadenLL() {
@@ -635,6 +666,7 @@ var Karta = (function () {
     }
     document.body.classList.toggle('mess-pause', !!mess.pause && !mess.zu);
     var u = document.querySelector('[data-mess-undo]'); if (u) u.disabled = !pts.length;
+    var sv = document.querySelector('[data-mess-save]'); if (sv) sv.disabled = pts.length < 2;
     if (mess.zu) {
       var umfang = summe + map.distance(pts[pts.length - 1], pts[0]);
       mess.linie.setLatLngs(pts.concat([pts[0]]));
@@ -700,6 +732,7 @@ var Karta = (function () {
       '<div class="mess-knoepfe">' +
       '<button type="button" class="mess-k" data-mess-undo aria-label="' + esc(t('measureUndo')) + '">' + ICONS.back + '</button>' +
       '<button type="button" class="mess-k" data-mess-pause aria-label="' + esc(t('measurePause')) + '">' + PAUSE_ICON + '</button>' +
+      '<button type="button" class="mess-k" data-mess-save aria-label="' + esc(t('measureSave')) + '" title="' + esc(t('measureSave')) + '">' + ICONS.check + '</button>' +
       (mess.maus ? '' : '<button type="button" class="mess-k haupt" data-mess-add>' + ICONS.plus + '<span>' + esc(t('measureAdd')) + '</span></button>') +
       '<button type="button" class="mess-k" data-mess-end aria-label="' + esc(t('close')) + '">' + ICONS.close + '</button></div></div>';
     // Punkt setzen (Fadenkreuz bzw. Klick). Liegt er auf einer Einrichtung (≤ 22 px), genau deren Ort nehmen.
@@ -732,6 +765,16 @@ var Karta = (function () {
       messZeichnen();
     };
     ov.querySelector('[data-mess-pause]').onclick = function () { mess.pause = !mess.pause; messZeichnen(); };
+    // Messung als Notiz speichern (vorgewählt „Nur ich“); Punkte auf 6 Stellen (≈ 10 cm)
+    ov.querySelector('[data-mess-save]').onclick = function () {
+      if (!mess || mess.punkte.length < 2) return;
+      var rund = function (x) { return Math.round(x * 1e6) / 1e6; };
+      var pts = mess.punkte.map(function (p) { return [rund(p.lat), rund(p.lng)]; });
+      mess.pause = true; messZeichnen();
+      Objekti.openForm({ lat: pts[0][0], lon: pts[0][1], oblik: { pts: pts, zu: !!mess.zu },
+        naziv: t(mess.zu ? 'measureNameArea' : 'measureNameLine'),
+        onSaved: function () { endeMessen(); zeigeNotizen(); } });
+    };
     ov.querySelector('[data-mess-end]').onclick = endeMessen;
     map.on('move', messZeichnen);
     map.on('zoomstart', messZoomStart);
@@ -1031,7 +1074,7 @@ var Karta = (function () {
     if (!map || show.biljeske) return;
     show.biljeske = true; drawData(aktCtx || { query: {} }); ebenenMarke();
   }
-  return { startMove: startMove, isOpen: function () { return !!map; }, objIcon: objIcon, zeigeNotizen: zeigeNotizen };
+  return { startMove: startMove, isOpen: function () { return !!map; }, objIcon: objIcon, zeigeNotizen: zeigeNotizen, massText: massText };
 })();
 
 /**
