@@ -604,7 +604,10 @@ var Karta = (function () {
     if (m2 < 10000) return String(Math.round(m2 / 10) * 10).replace(/\B(?=(\d{3})+(?!\d))/g, I18n.lang() === 'en' ? ',' : '.') + ' m²';
     return (m2 / 10000).toFixed(m2 < 1e6 ? 2 : 1).replace('.', dez) + ' ha';
   }
+  // Laptop (Maus/Touchpad, kein Touch): Messpunkte per Klick, Gummiband folgt dem Mauszeiger. Handy: Fadenkreuz in der Mitte.
+  function mitMaus() { return navigator.maxTouchPoints === 0 && !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches); }
   function fadenLL() {
+    if (mess && mess.maus) return mess.zeiger || (mess.punkte.length ? mess.punkte[mess.punkte.length - 1] : map.getCenter());
     var ov = document.getElementById('map-overlay');
     var p = punktUnterFadenkreuz(map, ov);
     return L.latLng(p.lat, p.lon);
@@ -636,10 +639,10 @@ var Karta = (function () {
     var live = letzter ? map.distance(letzter, ziel) : 0;
     mess.gummi.setLatLngs(letzter ? [letzter, ziel] : []);
     if (!gross) return;
-    if (!pts.length) { gross.textContent = '—'; klein.textContent = t('measureStart'); }
+    if (!pts.length) { gross.textContent = '—'; klein.textContent = t(mess.maus ? 'measureStartClick' : 'measureStart'); }
     else {
       gross.textContent = fmtDist(summe + live);
-      klein.textContent = pts.length > 2 ? t('measureClose') : pts.length > 1 ? t('measureLeg', { d: fmtDist(live), n: pts.length - 1 }) : t('measureFrom', { w: t('measurePoint') });
+      klein.textContent = pts.length > 2 ? t(mess.maus ? 'measureCloseClick' : 'measureClose') : pts.length > 1 ? t('measureLeg', { d: fmtDist(live), n: pts.length - 1 }) : (mess.maus ? t('measureFromClick') : t('measureFrom', { w: t('measurePoint') }));
     }
   }
   function messPunkt(ll) {
@@ -676,17 +679,17 @@ var Karta = (function () {
       gummi: L.polyline([], { renderer: messRenderer, color: farbe, weight: 2, opacity: .9, dashArray: '6 7', interactive: false }).addTo(map),
       kreise: L.layerGroup().addTo(map),
       flaeche: L.polygon([], { renderer: messRenderer, stroke: false, fillColor: farbe, fillOpacity: .2, interactive: false }).addTo(map),
-      zu: false
+      zu: false, maus: mitMaus(), zeiger: null
     };
-    ov.innerHTML = '<svg class="crosshair" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="24" cy="24" r="10"/><path d="M24 2v12M24 34v12M2 24h12M34 24h12"/></svg>' +
+    ov.innerHTML = (mess.maus ? '' : '<svg class="crosshair" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="24" cy="24" r="10"/><path d="M24 2v12M24 34v12M2 24h12M34 24h12"/></svg>') +
       '<div class="mess-bar glass" role="status" aria-live="polite"><div class="mess-wert"><b id="mess-gross">—</b><span id="mess-klein"></span></div>' +
       '<div class="mess-knoepfe">' +
       '<button type="button" class="mess-k" data-mess-undo aria-label="' + esc(t('measureUndo')) + '">' + ICONS.back + '</button>' +
-      '<button type="button" class="mess-k haupt" data-mess-add>' + ICONS.plus + '<span>' + esc(t('measureAdd')) + '</span></button>' +
+      (mess.maus ? '' : '<button type="button" class="mess-k haupt" data-mess-add>' + ICONS.plus + '<span>' + esc(t('measureAdd')) + '</span></button>') +
       '<button type="button" class="mess-k" data-mess-end aria-label="' + esc(t('close')) + '">' + ICONS.close + '</button></div></div>';
-    // Punkte nur über das Fadenkreuz. Steht es auf einer Einrichtung (≤ 22 px), genau deren Ort nehmen.
-    ov.querySelector('[data-mess-add]').onclick = function () {
-      var ll = fadenLL(), p = map.latLngToContainerPoint(ll), best = null, bestD = 22;
+    // Punkt setzen (Fadenkreuz bzw. Klick). Liegt er auf einer Einrichtung (≤ 22 px), genau deren Ort nehmen.
+    function setzen(ll) {
+      var p = map.latLngToContainerPoint(ll), best = null, bestD = 22;
       ['objekti', 'biljeske', 'odstrjel', 'lovFocus'].forEach(function (k) {
         if (!layers[k] || !layers[k].eachLayer) return;
         layers[k].eachLayer(function (m) {
@@ -696,7 +699,15 @@ var Karta = (function () {
         });
       });
       messPunkt(best || ll);
-    };
+    }
+    if (mess.maus) {
+      mess.klick = function (e) { setzen(e.latlng); };
+      mess.zeigen = function (e) { mess.zeiger = e.latlng; messZeichnen(); };
+      map.on('click', mess.klick);
+      map.on('mousemove', mess.zeigen);
+      map.doubleClickZoom.disable(); // Doppelklick setzt sonst zwei Punkte und zoomt
+      map.getContainer().classList.add('mess-maus');
+    } else ov.querySelector('[data-mess-add]').onclick = function () { setzen(fadenLL()); };
     ov.querySelector('[data-mess-undo]').onclick = function () {
       if (!mess.punkte.length) return;
       if (mess.zu) { mess.zu = false; messZeichnen(); return; }
@@ -713,6 +724,10 @@ var Karta = (function () {
     messZeichnen();
   }
   function endeMessen() {
+    if (map && mess && mess.maus) {
+      map.off('click', mess.klick); map.off('mousemove', mess.zeigen); map.doubleClickZoom.enable();
+      map.getContainer().classList.remove('mess-maus');
+    }
     if (map && mess) { map.off('move', messZeichnen); map.off('zoomstart', messZoomStart); map.off('zoomend', messZoomEnde); map.removeLayer(mess.linie); map.removeLayer(mess.gummi); map.removeLayer(mess.kreise); map.removeLayer(mess.flaeche); }
     mess = null;
     document.body.classList.remove('messen');
