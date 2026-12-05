@@ -93,17 +93,25 @@ function touchpadPinch(map) {
     var mitte = map.containerPointToLatLng(halb.add(cp.subtract(halb).multiplyBy(1 - 1 / scale)));
     map._move(mitte, z, { pinch: true, round: false });
   }
+  var gleiten = null;
   function zoomUm(cp, z) {
     z = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), z));
+    if (gleiten) { cancelAnimationFrame(gleiten); gleiten = null; } // weiter gezoomt: Einrasten abbrechen
     if (!aktiv) { map._stop(); map._moveStart(true, false); aktiv = true; }
     schieben(cp, z);
     clearTimeout(ende);
     ende = setTimeout(function () {
-      // Auf die nächste Viertelstufe einrasten (krumme Zoomwerte ließen Kacheln verrutschen) — noch innerhalb der Bewegung.
-      // Früher danach ein zweites setZoomAround ohne Animation: Leaflet warf dabei alle Kacheln weg → Karte kurz schwarz.
-      var fest = map._limitZoom(map.getZoom());
-      if (Math.abs(fest - map.getZoom()) > 1e-6) schieben(cp, fest);
-      aktiv = false; map._moveEnd(true);
+      // Auf die nächste Viertelstufe einrasten (krumme Zoomwerte ließen Kacheln verrutschen) — noch innerhalb der Bewegung
+      // (ein zweiter Zoom ohne Animation warf alle Kacheln weg → schwarz) und weich gleitend statt mit einem Ruck.
+      var von = map.getZoom(), fest = map._limitZoom(von), t0 = null, DAUER = 260;
+      function fertig() { gleiten = null; aktiv = false; map._moveEnd(true); }
+      if (Math.abs(fest - von) < 1e-6) { fertig(); return; }
+      gleiten = requestAnimationFrame(function schritt(ts) {
+        if (t0 == null) t0 = ts;
+        var f = Math.min(1, (ts - t0) / DAUER), e = 1 - Math.pow(1 - f, 3); // sanft auslaufen
+        schieben(cp, von + (fest - von) * e);
+        if (f < 1) gleiten = requestAnimationFrame(schritt); else fertig();
+      });
     }, 160);
   }
   // Chrome/Firefox/Edge: Zusammenziehen kommt als Mausrad mit Strg in vielen kleinen Schritten. Normales Mausrad bleibt bei Leaflet.
