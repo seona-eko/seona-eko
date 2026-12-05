@@ -631,7 +631,7 @@ var Karta = (function () {
     if (!pts.length) { gross.textContent = '—'; klein.textContent = t('measureStart'); }
     else {
       gross.textContent = fmtDist(summe + live);
-      klein.textContent = pts.length > 2 ? t('measureClose') : pts.length > 1 ? t('measureLeg', { d: fmtDist(live), n: pts.length - 1 }) : t('measureFrom', { w: mess.vonMir ? t('measureMe') : t('measurePoint') });
+      klein.textContent = pts.length > 2 ? t('measureClose') : pts.length > 1 ? t('measureLeg', { d: fmtDist(live), n: pts.length - 1 }) : t('measureFrom', { w: t('measurePoint') });
     }
   }
   function messPunkt(ll) {
@@ -663,7 +663,7 @@ var Karta = (function () {
     // Farbe wie die Hauptaktion: hell Weinrot, dunkel Kupfer
     var farbe = akzentFarbe();
     mess = {
-      punkte: [], vonMir: false, zoomt: false, renderer: messRenderer, farbe: farbe,
+      punkte: [], zoomt: false, renderer: messRenderer, farbe: farbe,
       linie: L.polyline([], { renderer: messRenderer, color: farbe, weight: 3, opacity: 1, interactive: false }).addTo(map),
       gummi: L.polyline([], { renderer: messRenderer, color: farbe, weight: 2, opacity: .9, dashArray: '6 7', interactive: false }).addTo(map),
       kreise: L.layerGroup().addTo(map),
@@ -695,14 +695,13 @@ var Karta = (function () {
       mess.punkte.pop();
       var ls = mess.kreise.getLayers(); if (ls.length) mess.kreise.removeLayer(ls[ls.length - 1]);
       if (ls.length && mess.punkte.length < 3) ls[0].setRadius(5);
-      if (!mess.punkte.length) mess.vonMir = false;
       messZeichnen();
     };
     ov.querySelector('[data-mess-end]').onclick = endeMessen;
     map.on('move', messZeichnen);
     map.on('zoomstart', messZoomStart);
     map.on('zoomend', messZoomEnde);
-    if (meMarker) { mess.vonMir = true; messPunkt(meMarker.getLatLng()); }
+    // Messen beginnt immer mit einem selbst gesetzten Startpunkt, nie am eigenen Standort
     messZeichnen();
   }
   function endeMessen() {
