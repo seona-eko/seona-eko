@@ -206,6 +206,8 @@ var Store = (function () {
     onChange: function (fn) { listeners.push(fn); },
     uuid: uuid,
     kljuc: function () { return kljuc; },
+    /** Schlüssel eines anderen eigenen Geräts übernehmen → beide sehen dieselben „Nur ich“-Notizen. */
+    setzeKljuc: async function (k) { kljuc = String(k); await DB.set('kljuc', kljuc); },
     sichereKljuc: sichereKljuc,
     snapshot: function () { return snap; },
     outbox: function () { return outbox.slice(); },

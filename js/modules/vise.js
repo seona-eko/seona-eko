@@ -31,6 +31,29 @@
     }, { noFocus: true });
   }
 
+  /** Geräte verbinden: QR mit dem Geräteschlüssel zeigen oder den eines anderen eigenen Geräts scannen. */
+  var GERAET = 'seona-geraet:';
+  function openGeraete() {
+    var k = Store.kljuc();
+    UI.openSheet('<h2>' + esc(t('devTitle')) + '</h2><p class="sheet-sub">' + esc(t('devHint')) + '</p>' +
+      '<div class="qr-panel"><div class="qr">' + Gosti.qrSvg(GERAET + k) + '</div></div>' +
+      '<p class="warn-text" style="text-align:center;margin:10px 0 14px">' + esc(t('devWarn')) + '</p>' +
+      '<button type="button" class="btn dark block" data-dev-scan>' + ICONS.qr + esc(t('devScan')) + '</button>', function (el) {
+      el.querySelector('[data-dev-scan]').onclick = async function () {
+        var text = await QrScan.open();
+        if (!text) return;
+        if (text.indexOf(GERAET) !== 0 || text.length < GERAET.length + 16) { UI.toast(t('scanForeign')); return; }
+        var neu = text.slice(GERAET.length);
+        if (neu === Store.kljuc()) { UI.toast(t('devSame')); return; }
+        await Store.setzeKljuc(neu);
+        UI.closeSheet();
+        UI.haptic && UI.haptic(14);
+        UI.toast(t('devDone'));
+        App.syncNow({ pull: true });
+      };
+    }, { noFocus: true });
+  }
+
   /** Kopie von Datenstand und wartenden Einträgen als Datei — falls der Server wegfällt, gehen die Daten nicht verloren. */
   async function exportBackup() {
     var pull = await DB.get('pull'), outbox = await DB.outboxAll();
@@ -58,6 +81,7 @@
         '</ul></div>' +
 
         (role === 'uprava' ? '<div class="panel flush" style="margin-top:12px"><ul class="list"><li><button type="button" class="row" id="tut-replay"><span class="r-icon">' + ICONS.check + '</span><span class="r-main"><span class="r-title">' + esc(t('tutReplay')) + '</span><span class="r-sub">' + esc(t('tutReplaySub')) + '</span></span>' + ICONS.chevron.replace('<svg', '<svg class="chev"') + '</button></li>' +
+          '<li><button type="button" class="row" id="dev-link"><span class="r-icon">' + ICONS.devices + '</span><span class="r-main"><span class="r-title">' + esc(t('devTitle')) + '</span><span class="r-sub">' + esc(t('devSub')) + '</span></span>' + ICONS.chevron.replace('<svg', '<svg class="chev"') + '</button></li>' +
           '<li><button type="button" class="row" id="team-qr"><span class="r-icon">' + ICONS.qr + '</span><span class="r-main"><span class="r-title">' + esc(t('teamQrTitle')) + '</span><span class="r-sub">' + esc(t('teamQrSub')) + '</span></span>' + ICONS.chevron.replace('<svg', '<svg class="chev"') + '</button></li></ul></div>' : '') +
         '<div class="section-title" id="sync"><h2>' + esc(t('syncTitle')) + '</h2></div>' +
         '<div class="panel"><p style="margin:0 0 4px"><b>' + esc(ob.length ? t('pillPending', { n: ob.length }) : t('allSent')) + '</b></p>' +
@@ -107,6 +131,8 @@
       el.querySelector('#check-update').onclick = function () { App.checkUpdate(); };
       var tq = el.querySelector('#team-qr');
       if (tq) tq.onclick = openTeamQr;
+      var dl = el.querySelector('#dev-link');
+      if (dl) dl.onclick = openGeraete;
       var tr = el.querySelector('#tut-replay');
       if (tr) tr.onclick = function () { App.go('#/home'); Tutorial.open(); };
 

@@ -45,6 +45,7 @@ var ICONS = (function () {
     photo: '<rect x="7" y="11" width="34" height="27" rx="3"/><circle cx="18" cy="21" r="3.5"/><path d="M7 33l10-9 8 7 6-5 10 8"/>',
     tree: '<path d="M24 42V30"/><path d="M24 6 12 22h6L10 32h28l-8-10h6z"/>',
     chat: '<path d="M8 40l3-8a16 16 0 1 1 6 5z"/><path d="M18 18c0 6 6 12 12 12l3-3-4-3-2 2c-2-1-4-3-5-5l2-2-3-4z"/>',
+    devices: '<rect x="5" y="10" width="26" height="18" rx="2"/><path d="M2 34h26"/><rect x="32" y="16" width="13" height="22" rx="2.5"/><path d="M37 34h3"/>',
     phone: '<path d="M14 6l6 8-4 4c2 5 6 9 11 11l4-4 8 6-3 7c-15 0-28-13-28-28z"/>',
     sunrise: '<path d="M6 36h36"/><path d="M14 36a10 10 0 0 1 20 0"/><path d="M24 20V8"/><path d="M19 13l5-5 5 5"/><path d="M9.5 26.5l-3-2"/><path d="M38.5 26.5l3-2"/>',
     sunset: '<path d="M6 36h36"/><path d="M14 36a10 10 0 0 1 20 0"/><path d="M24 8v12"/><path d="M19 15l5 5 5-5"/><path d="M9.5 26.5l-3-2"/><path d="M38.5 26.5l3-2"/>',
