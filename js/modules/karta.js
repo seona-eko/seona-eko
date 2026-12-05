@@ -403,10 +403,20 @@ var Karta = (function () {
     return L.divIcon({ className: '', html: '<div class="' + cls + '" style="position:relative"><img alt="" src="' + ICONS.objekt[art] + '" style="transform-origin:50% ' + fussProz + '%"></div>', iconSize: [34, 34], iconAnchor: [17, ay] });
   }
   /** Symbole werden beim Herauszoomen kleiner statt gleich groß zu bleiben (Zoom 16 → volle Größe, Zoom 13 → 70 %). */
+  function groessenFaktor() { var f = Math.max(0, Math.min(1, (map.getZoom() - 12) / 4)); return 0.6 + 0.4 * f; }
   function symbolGroesse() {
     if (!map) return;
-    var z = map.getZoom(), f = Math.max(0, Math.min(1, (z - 12) / 4));
-    map.getContainer().style.setProperty('--obj-s', (0.6 + 0.4 * f).toFixed(3));
+    map.getContainer().style.setProperty('--obj-s', groessenFaktor().toFixed(3));
+  }
+  /** Messpunkte schrumpfen beim Herauszoomen wie die Symbole (Zoom 16 → volle Größe, Zoom 12 → 60 %). */
+  function messKreisGroesse() {
+    if (!mess || !map) return;
+    var f = groessenFaktor(), ls = mess.kreise.getLayers();
+    ls.forEach(function (k, i) {
+      var gross = i === 0 && mess.punkte.length >= 3; // erster Punkt ab drei Punkten größer: hier schließen
+      k.setRadius((gross ? 9 : 5) * f);
+      k.setStyle({ weight: Math.max(1.2, 2 * f) });
+    });
   }
 
   var NOTIZ_FARBE = '#c9a55a'; // Messing: hebt sich von Reviergrenzen und Messlinie ab
@@ -648,7 +658,7 @@ var Karta = (function () {
   /* Während des Zoomens (Pinch, Touchpad) skaliert Leaflet die Zeichenfläche nur per CSS; neu zeichnen würde
      dann an der falschen Stelle landen. Deshalb Linien erst nach dem Zoom neu setzen, solange nur die Zahl. */
   function messZoomStart() { if (mess) { mess.zoomt = true; mess.gummi.setStyle({ opacity: 0 }); } }
-  function messZoomEnde() { if (mess) { mess.zoomt = false; mess.gummi.setStyle({ opacity: .9 }); messZeichnen(); } }
+  function messZoomEnde() { if (mess) { mess.zoomt = false; mess.gummi.setStyle({ opacity: .9 }); messKreisGroesse(); messZeichnen(); } }
   function messZeichnen() {
     if (!mess || !map) return;
     if (mess.zoomt) return;
@@ -703,9 +713,8 @@ var Karta = (function () {
     }
     mess.punkte.push(ll);
     // Erster Punkt wird ab drei Punkten größer — Hinweis: hier schließen
-    var erster = mess.kreise.getLayers()[0];
-    if (erster && mess.punkte.length >= 3) erster.setRadius(9);
     mess.kreise.addLayer(L.circleMarker(ll, { renderer: mess.renderer, radius: 5, color: '#fff', weight: 2, fillColor: mess.farbe, fillOpacity: 1, interactive: false }));
+    messKreisGroesse();
     UI.haptic && UI.haptic(8);
     messZeichnen();
   }
@@ -761,7 +770,7 @@ var Karta = (function () {
       if (mess.zu) { mess.zu = false; messZeichnen(); return; }
       mess.punkte.pop();
       var ls = mess.kreise.getLayers(); if (ls.length) mess.kreise.removeLayer(ls[ls.length - 1]);
-      if (ls.length && mess.punkte.length < 3) ls[0].setRadius(5);
+      messKreisGroesse();
       messZeichnen();
     };
     ov.querySelector('[data-mess-pause]').onclick = function () { mess.pause = !mess.pause; messZeichnen(); };
