@@ -606,6 +606,8 @@ var Karta = (function () {
   }
   // Laptop (Maus/Touchpad, kein Touch): Messpunkte per Klick, Gummiband folgt dem Mauszeiger. Handy: Fadenkreuz in der Mitte.
   function mitMaus() { return navigator.maxTouchPoints === 0 && !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches); }
+  var PAUSE_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>';
+  var PLAY_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
   function fadenLL() {
     if (mess && mess.maus) return mess.zeiger || (mess.punkte.length ? mess.punkte[mess.punkte.length - 1] : map.getCenter());
     var ov = document.getElementById('map-overlay');
@@ -623,7 +625,15 @@ var Karta = (function () {
     var summe = 0;
     for (var i = 1; i < pts.length; i++) summe += map.distance(pts[i - 1], pts[i]);
     var gross = document.getElementById('mess-gross'), klein = document.getElementById('mess-klein');
-    var add = document.querySelector('[data-mess-add]'); if (add) add.disabled = !!mess.zu;
+    var add = document.querySelector('[data-mess-add]'); if (add) add.disabled = !!(mess.zu || mess.pause);
+    var pz = document.querySelector('[data-mess-pause]');
+    if (pz) {
+      pz.disabled = !!mess.zu || !pts.length;
+      pz.innerHTML = mess.pause ? PLAY_ICON : PAUSE_ICON;
+      pz.setAttribute('aria-label', t(mess.pause ? 'measureResume' : 'measurePause'));
+      pz.classList.toggle('an', !!mess.pause);
+    }
+    document.body.classList.toggle('mess-pause', !!mess.pause && !mess.zu);
     var u = document.querySelector('[data-mess-undo]'); if (u) u.disabled = !pts.length;
     if (mess.zu) {
       var umfang = summe + map.distance(pts[pts.length - 1], pts[0]);
@@ -636,17 +646,21 @@ var Karta = (function () {
     mess.flaeche.setLatLngs([]);
     mess.linie.setLatLngs(pts);
     var letzter = pts[pts.length - 1];
-    var live = letzter ? map.distance(letzter, ziel) : 0;
-    mess.gummi.setLatLngs(letzter ? [letzter, ziel] : []);
+    // Pause: nur die gesetzten Punkte zählen, keine Linie zum Fadenkreuz/Mauszeiger
+    var live = letzter && !mess.pause ? map.distance(letzter, ziel) : 0;
+    mess.gummi.setLatLngs(letzter && !mess.pause ? [letzter, ziel] : []);
     if (!gross) return;
     if (!pts.length) { gross.textContent = '—'; klein.textContent = t(mess.maus ? 'measureStartClick' : 'measureStart'); }
-    else {
+    else if (mess.pause) {
+      gross.textContent = fmtDist(summe);
+      klein.textContent = t('measurePausedLine', { n: pts.length });
+    } else {
       gross.textContent = fmtDist(summe + live);
       klein.textContent = pts.length > 2 ? t(mess.maus ? 'measureCloseClick' : 'measureClose') : pts.length > 1 ? t('measureLeg', { d: fmtDist(live), n: pts.length - 1 }) : (mess.maus ? t('measureFromClick') : t('measureFrom', { w: t('measurePoint') }));
     }
   }
   function messPunkt(ll) {
-    if (!mess || mess.zu) return;
+    if (!mess || mess.zu || mess.pause) return;
     ll = L.latLng(ll);
     // Ab drei Punkten: Punkt nahe dem ersten (≤ 24 px) schließt die Fläche
     if (mess.punkte.length >= 3 && map.latLngToContainerPoint(ll).distanceTo(map.latLngToContainerPoint(mess.punkte[0])) <= 24) {
@@ -685,6 +699,7 @@ var Karta = (function () {
       '<div class="mess-bar glass" role="status" aria-live="polite"><div class="mess-wert"><b id="mess-gross">—</b><span id="mess-klein"></span></div>' +
       '<div class="mess-knoepfe">' +
       '<button type="button" class="mess-k" data-mess-undo aria-label="' + esc(t('measureUndo')) + '">' + ICONS.back + '</button>' +
+      '<button type="button" class="mess-k" data-mess-pause aria-label="' + esc(t('measurePause')) + '">' + PAUSE_ICON + '</button>' +
       (mess.maus ? '' : '<button type="button" class="mess-k haupt" data-mess-add>' + ICONS.plus + '<span>' + esc(t('measureAdd')) + '</span></button>') +
       '<button type="button" class="mess-k" data-mess-end aria-label="' + esc(t('close')) + '">' + ICONS.close + '</button></div></div>';
     // Punkt setzen (Fadenkreuz bzw. Klick). Liegt er auf einer Einrichtung (≤ 22 px), genau deren Ort nehmen.
@@ -716,6 +731,7 @@ var Karta = (function () {
       if (ls.length && mess.punkte.length < 3) ls[0].setRadius(5);
       messZeichnen();
     };
+    ov.querySelector('[data-mess-pause]').onclick = function () { mess.pause = !mess.pause; messZeichnen(); };
     ov.querySelector('[data-mess-end]').onclick = endeMessen;
     map.on('move', messZeichnen);
     map.on('zoomstart', messZoomStart);
@@ -730,7 +746,7 @@ var Karta = (function () {
     }
     if (map && mess) { map.off('move', messZeichnen); map.off('zoomstart', messZoomStart); map.off('zoomend', messZoomEnde); map.removeLayer(mess.linie); map.removeLayer(mess.gummi); map.removeLayer(mess.kreise); map.removeLayer(mess.flaeche); }
     mess = null;
-    document.body.classList.remove('messen');
+    document.body.classList.remove('messen', 'mess-pause');
     var mb = document.getElementById('fab-measure'); if (mb) mb.classList.remove('active');
     endPlace();
   }

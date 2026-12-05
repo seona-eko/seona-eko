@@ -981,6 +981,10 @@ body.map-full .map-wrap .leaflet-bottom{bottom:env(safe-area-inset-bottom,0px);}
 .mess-k svg{width:20px;height:20px;}
 .mess-k.haupt{background:var(--primary);color:var(--primary-ink);padding:0 16px 0 12px;}
 .mess-k:disabled{opacity:.35;}
+.mess-k.an{background:var(--primary);color:var(--primary-ink);}
+/* Messen pausiert: Fadenkreuz weg, Karte frei anschauen */
+body.mess-pause .crosshair{opacity:0;transition:opacity .3s ease;}
+body.mess-pause #map.mess-maus,body.mess-pause #map.mess-maus .leaflet-interactive{cursor:grab;}
 .mess-k:active{transform:scale(.95);}
 body.map-full .mess-bar{bottom:calc(env(safe-area-inset-bottom,0px) + 18px);}
 @media (max-width: 719px) and (orientation: portrait){
