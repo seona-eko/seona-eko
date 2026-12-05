@@ -804,8 +804,11 @@ a.row:active,button.row:active,.row[data-id]:active{background:color-mix(in srgb
 @media (prefers-reduced-motion: reduce){.skel{animation:none;}.toast{animation:none;}}
 
 /* Karte im Dunkelmodus gedämpft, damit das helle QField-Grün nicht gegen die ruhige App „schreit“ */
-:root[data-theme="dark"] .leaflet-tile-pane{filter:saturate(.62) brightness(.72) contrast(1.08);}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .leaflet-tile-pane{filter:saturate(.62) brightness(.72) contrast(1.08);}}
+/* Dunkel: Filter je Zoomstufe (Kachel-Container), nicht auf der ganzen Kachel-Ebene. Die Ebene wird nach starkem Zoomen riesig
+   (alte Stufen bleiben vergrößert stehen), und Safari zeichnete den Filter dann nur noch stückweise: Streifen hell oder schwarz.
+   Ein Container ist in eigenen Koordinaten klein (er wird nur per transform vergrößert); je Kachel gäbe es Linien an den Kanten. */
+:root[data-theme="dark"] .leaflet-tile-pane .leaflet-tile-container{filter:saturate(.62) brightness(.72) contrast(1.08);}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .leaflet-tile-pane .leaflet-tile-container{filter:saturate(.62) brightness(.72) contrast(1.08);}}
 
 /* Glückwunsch nach dem Eintragen eines Abschusses */
 #done .done-cheer{font-family:var(--font-display);font-weight:500;font-size:1.7rem;letter-spacing:.02em;color:var(--accent);margin:10px 0 0;line-height:1.1;}
@@ -1173,3 +1176,7 @@ body.map-full .map-zurueck{top:calc(env(safe-area-inset-top,0px) + 12px);}
 .karte-laden{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);height:3px;z-index:130;pointer-events:none;transition:opacity .35s;}
 .karte-laden i{display:block;height:100%;background:var(--primary);transform:scaleX(0);transform-origin:0 50%;transition:transform .4s ease;}
 .karte-laden.weg{opacity:0;}
+/* Echtes Vollbild der Karte (Mac): Blätter und Hinweise hängen im Karten-Element und müssen über Karte und Knöpfen liegen */
+.map-wrap > .sheet-scrim{z-index:1500;}
+.map-wrap > .sheet{z-index:1501;}
+.map-wrap > .toast{z-index:1502;}

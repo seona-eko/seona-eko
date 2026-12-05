@@ -57,6 +57,9 @@ var UI = (function () {
     return Math.round((t0 - d0) / 864e5);
   }
 
+  /** Im echten Vollbild (Karte am Mac) zeigt der Browser nur das Vollbild-Element — Blätter und Hinweise müssen dort hinein. */
+  function wurzel() { return document.fullscreenElement || document.webkitFullscreenElement || document.body; }
+
   /* ---------- Toast ---------- */
   var toastEl = null, toastTimer = null;
   function toast(msg, opts) {
@@ -66,7 +69,7 @@ var UI = (function () {
     toastEl.className = 'toast' + (opts.kind ? ' ' + opts.kind : '');
     toastEl.setAttribute('role', 'status');
     toastEl.innerHTML = '<span style="flex:1">' + esc(msg) + '</span>' + (opts.action ? '<button type="button" class="btn small">' + esc(opts.action) + '</button>' : '');
-    document.body.appendChild(toastEl);
+    wurzel().appendChild(toastEl);
     if (opts.action) toastEl.querySelector('button').onclick = function () { opts.onAction && opts.onAction(); hideToast(); };
     clearTimeout(toastTimer);
     if (!opts.sticky) toastTimer = setTimeout(hideToast, opts.timeout || 3500);
@@ -185,8 +188,9 @@ var UI = (function () {
     sheet.setAttribute('aria-modal', 'true');
     sheet.innerHTML = '<div class="grip-zone"><div class="grip"></div>' +
       '<button type="button" class="sheet-x" aria-label="' + esc(I18n.t('close')) + '">' + ICONS.close + '</button></div>' + html;
-    document.body.appendChild(scrim);
-    document.body.appendChild(sheet);
+    var w = wurzel();
+    w.appendChild(scrim);
+    w.appendChild(sheet);
     requestAnimationFrame(function () { scrim.classList.add('show'); sheet.classList.add('show'); });
     var api = { el: sheet, close: function () { closeSheet(); } };
     current = { scrim: scrim, sheet: sheet, onClose: opts && opts.onClose };
