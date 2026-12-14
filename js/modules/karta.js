@@ -402,7 +402,7 @@ var Karta = (function () {
     var art = ICONS.objekt[o.art] ? o.art : 'kanzel';
     var ay = FUSS[art] ? Math.round(2 + FUSS[art] * 30 / 24) : 17;
     var fussProz = Math.round((ay - 2) / 30 * 100); // Symbol schrumpft zum Standpunkt hin, nicht zur Mitte
-    return L.divIcon({ className: '', html: '<div class="' + cls + '" style="position:relative"><img alt="" src="' + ICONS.objekt[art] + '" style="transform-origin:50% ' + fussProz + '%"></div>', iconSize: [34, 34], iconAnchor: [17, ay] });
+    return L.divIcon({ className: '', html: '<div class="' + cls + '" style="position:relative"><span class="obj-sym" style="transform-origin:50% ' + fussProz + '%"><img alt="" src="' + ICONS.objekt[art] + '"></span></div>', iconSize: [34, 34], iconAnchor: [17, ay] });
   }
   /** Symbole werden beim Herauszoomen kleiner statt gleich groß zu bleiben (Zoom 16 → volle Größe, Zoom 13 → 70 %). */
   function groessenFaktor() { var f = Math.max(0, Math.min(1, (map.getZoom() - 12) / 4)); return 0.4 + 0.6 * f; }

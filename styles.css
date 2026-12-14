@@ -400,9 +400,11 @@ details.more[open] summary::before{content:"–";}
 .leaflet-container .leaflet-bar a:hover{background:var(--cream-2);color:var(--ink);}
 .leaflet-container .leaflet-bar a.leaflet-disabled{background:var(--paper);color:var(--ink-faint);opacity:.6;}
 .obj-marker{width:34px;height:34px;display:flex;align-items:center;justify-content:center;}
-.obj-marker img{width:30px;height:30px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35));transform:scale(var(--obj-s,1));}
+.obj-marker .obj-sym{position:relative;display:block;width:30px;height:30px;transform:scale(var(--obj-s,1));}
+.obj-marker img{display:block;width:30px;height:30px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35));}
 .obj-marker.removed img{opacity:.45;filter:grayscale(1);}
-.obj-marker.bad::after{content:"";position:absolute;right:1px;top:1px;width:10px;height:10px;border-radius:50%;background:var(--copper);border:2px solid #fff;}
+/* „reparaturbedürftig“: Punkt oben rechts am Symbol, schrumpft mit dem Symbol */
+.obj-marker.bad .obj-sym::after{content:"";position:absolute;right:-3px;top:-3px;width:10px;height:10px;border-radius:50%;background:var(--copper);border:2px solid #fff;}
 .obj-dot{width:12px;height:12px;border-radius:50%;background:#1a1a1a;border:2px solid #fff;box-shadow:0 1px 2px rgba(0,0,0,.35);}
 .obj-dot.removed{opacity:.45;}
 .obj-dot.note{background:#fff;border-color:#1a1a1a;border-radius:3px;}
