@@ -131,6 +131,11 @@ var App = (function () {
       else if (p === 'ok') lastPull = startedPull;
     }
     updateSyncPill();
+    // Team-Code geändert: einmal nur nach dem neuen Code fragen (Name/Gerät bleiben, keine Tour; Wartendes bleibt und geht danach raus)
+    if (syncState === 'auth' && role === 'uprava' && !neuerCodeGefragt && !document.getElementById('setup').classList.contains('show')) {
+      neuerCodeGefragt = true;
+      openSetup(false, 'setupNewCode');
+    }
     if (res.warnings.length && !opts.quiet) UI.toast(res.warnings.join(' '), { timeout: 7000 });
     // Wiederholen, solange etwas wartet und es am Netz/Server lag
     var still = Store.outbox().filter(function (e) { return e.status !== 'error'; }).length;
@@ -150,12 +155,15 @@ var App = (function () {
     });
   }
 
-  async function openSetup(first) {
+  var neuerCodeGefragt = false;
+  async function openSetup(first, hinweis) {
     var el = document.getElementById('setup');
     document.getElementById('setup-error').hidden = true;
-    document.getElementById('setup-notice').hidden = true;
+    var notice = document.getElementById('setup-notice');
+    notice.hidden = !hinweis;
+    if (hinweis) notice.textContent = I18n.t(hinweis);
     document.getElementById('setup-code').value = '';
-    document.getElementById('setup-code').placeholder = first ? '' : I18n.t('phCodeKeep');
+    document.getElementById('setup-code').placeholder = I18n.t('setupQrHint');
     document.getElementById('setup-device').value = (await DB.get('device')) || '';
     document.getElementById('setup-cancel').hidden = first;
     setupLangButtons();

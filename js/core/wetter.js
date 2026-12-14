@@ -7,20 +7,31 @@ var Wetter = (function () {
   var CENTER = { lat: 45.452, lon: 17.957 }; // Mitte der drei Lovišta (map/meta.json)
   var MAX_AGE = 30 * 60 * 1000;
   var data = null, loading = null, listeners = [];
+  // Eigener Standort (nur solange „Mein Standort“ läuft und nicht älter als 15 min); sonst der allgemeine Punkt
+  var ort = null;
+  function kaestchen(p) { return p ? (Math.round(p.lat / 0.02) * 0.02).toFixed(2) + ',' + (Math.round(p.lon / 0.02) * 0.02).toFixed(2) : 'allg'; }
+  function aktOrt() { return ort && Date.now() - ort.at < 15 * 60 * 1000 ? ort : null; }
+  /** Von der Karte: Standort gemeldet (oder null = aus). Neues 2-km-Kästchen → Wind neu holen. */
+  function setOrt(lat, lon) {
+    var vorher = kaestchen(aktOrt());
+    ort = lat == null ? null : { lat: lat, lon: lon, at: Date.now() };
+    if (kaestchen(aktOrt()) !== vorher) { if (loading) loading.then(function () { refresh(true); }); else refresh(true); }
+  }
 
   async function load() { data = (await DB.get('wetter')) || null; return data; }
 
   function refresh(force) {
     if (loading) return loading;
-    if (!force && data && Date.now() - data.at < MAX_AGE) return Promise.resolve(data);
+    var o = aktOrt(), k = kaestchen(o);
+    if (!force && data && Date.now() - data.at < MAX_AGE && (data.k || 'allg') === k) return Promise.resolve(data);
     if (!navigator.onLine) return Promise.resolve(data);
     loading = DB.get('code').then(function (code) {
       if (!code) throw new Error('kein Code');
-      return API.call('wetter', code, null, 30000);
+      return API.call('wetter', code, o ? { lat: +o.lat.toFixed(4), lon: +o.lon.toFixed(4) } : null, 30000);
     })
       .then(async function (j) {
         if (!j || !j.current) throw new Error('keine Daten');
-        data = { at: j.at || Date.now(), current: j.current, hourly: j.hourly };
+        data = { at: j.at || Date.now(), current: j.current, hourly: j.hourly, k: j.punkt === 'ort' ? k : 'allg' };
         await DB.set('wetter', data);
         listeners.forEach(function (fn) { try { fn(); } catch (e) {} });
         return data;
@@ -84,7 +95,7 @@ var Wetter = (function () {
   }
 
   return {
-    load: load, refresh: refresh, hours: hours, dirName: dirName, kind: kind, moon: moon,
+    load: load, refresh: refresh, setOrt: setOrt, hours: hours, dirName: dirName, kind: kind, moon: moon,
     current: function () { return data && data.current; },
     at: function () { return data ? data.at : 0; },
     onChange: function (fn) { listeners.push(fn); }

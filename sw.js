@@ -1,14 +1,14 @@
 /**
  * Service Worker: hält die App offline verfügbar.
  *  - App-Shell (Dateien unten) wird beim Installieren gecacht, cache-first.
- *  - Kartenkacheln und Kartendaten: eigener Cache (seona-karta-v4), gefüllt über
+ *  - Kartenkacheln und Kartendaten: eigener Cache (seona-karta-v5), gefüllt über
  *    „Karte offline speichern" oder beim Anschauen; cache-first.
  *  - Aufrufe der Apps-Script-API (andere Domain, POST) werden nie gecacht.
  * Bei jeder Änderung an App-Dateien CACHE_VERSION hochzählen — sonst sehen installierte Handys
  * die neue Version nicht. Die App zeigt dann „Dostupna je nova verzija — Osvježi".
  */
-var CACHE_VERSION = 'seona-v163';
-var MAP_CACHE = 'seona-karta-v4';
+var CACHE_VERSION = 'seona-v164';
+var MAP_CACHE = 'seona-karta-v5';
 var SHELL = [
   './', 'index.html', 'styles.css', 'config.js', 'manifest.webmanifest',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'vendor/qrcode/qrcode.min.js',
@@ -17,7 +17,7 @@ var SHELL = [
   'js/data/icons.js', 'js/data/lovostaj.js', 'js/data/plan.js',
   'js/modules/home.js', 'js/modules/odstrjel.js', 'js/modules/strecke.js', 'js/modules/karta.js', 'js/modules/objekti.js',
   'js/modules/lovovi.js', 'js/modules/hladnjaca.js', 'js/modules/lovostaj.js', 'js/modules/vise.js', 'js/modules/gost.js', 'js/modules/gosti.js', 'js/modules/wetter.js', 'js/modules/tutorial.js',
-  'map/meta.json', 'map/reviere.geojson', 'map/namen.geojson',
+  'map/meta.json', 'map/reviere.geojson', 'map/grenzen.geojson', 'map/lovista.geojson', 'map/nachbargrenzen.geojson', 'map/namen.geojson',
   'icons/icon-192-hell2.png', 'icons/icon-512-hell2.png', 'icons/icon-maskable-512-hell2.png', 'icons/apple-touch-icon-hell2.png',
   'icons/objekti/hochsitz_kanzel.svg', 'icons/objekti/hochsitz_leiter.svg', 'icons/objekti/drueckjagdbock.svg', 'icons/objekti/bodensitz.svg',
   'icons/objekti/kirrung.svg', 'icons/objekti/salzlecke.svg', 'icons/objekti/suhle.svg', 'icons/objekti/fuetterung.svg',

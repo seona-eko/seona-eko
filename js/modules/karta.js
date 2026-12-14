@@ -4,7 +4,7 @@
  * Einrichtungen werden über ein Fadenkreuz in der Kartenmitte eingetragen (einhändig bedienbar).
  */
 var MapOffline = (function () {
-  var CACHE = 'seona-karta-v4';
+  var CACHE = 'seona-karta-v5';
   // Alle nutzen tiles_gast/ (QField-Karte ohne eingebrannte Reviergrenzen). Die Grenzen zeichnet die App fürs Team selbst
   // (Farben passend zur App, siehe REVIER_FARBE). tiles/ (mit Grenzen in QField-Farben) bleibt nur als Reserve liegen.
   function prefix() { return 'tiles_gast'; }
@@ -19,7 +19,7 @@ var MapOffline = (function () {
     var pre = prefix();
     var index = await (await fetch(pre + '/index.json', { cache: 'no-store' })).json();
     var meta = await (await fetch('map/meta.json', { cache: 'no-store' })).json();
-    var urls = ['map/reviere.geojson', 'map/odjeli.geojson', 'map/namen.geojson', 'map/meta.json'].concat(index.map(function (p) { return pre + '/' + p + '.jpg'; }));
+    var urls = ['map/reviere.geojson', 'map/grenzen.geojson', 'map/lovista.geojson', 'map/nachbargrenzen.geojson', 'map/odjeli.geojson', 'map/namen.geojson', 'map/meta.json'].concat(index.map(function (p) { return pre + '/' + p + '.jpg'; }));
     var cache = await caches.open(CACHE);
     var done = 0, failed = 0, i = 0;
     async function worker() {
@@ -216,8 +216,8 @@ function rahmenMaske(map, meta) {
   }).addTo(map);
 }
 
-/** Reviergrenzen in Farben der App (statt Standard-Orange/Rot/Blau): Kupfer · Sand · Rost. */
-var REVIER_FARBE = { 'XIV/189': '#e0995c', 'XIV/191': '#f0e2bd', 'XIV/192': '#c9685a' };
+/** Reviergrenzen wie in der Feldkarte 99_fieldapp, etwas gedämpft: Gazije violett · Gornja Motičina rot · Klanac blau. */
+var REVIER_FARBE = { 'XIV/189': '#33402c', 'XIV/191': '#33402c', 'XIV/192': '#33402c' };   // Moos wie die App
 function revierFarbe(p) { return REVIER_FARBE[p && p.broj] || (p && p.boja) || '#e0995c'; }
 
 var EBENEN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/></svg>';
@@ -227,7 +227,9 @@ var Karta = (function () {
   var aktCtx = null; // Kontext der geöffneten Karte (z. B. ?lov=… für die Stände einer Drückjagd)
   var map = null, layers = {}, watchId = null, meMarker = null, meCircle = null, mode = null, focusMarker = null;
   // Beim Öffnen der Karte immer nur die Einrichtungen; Notizen, Strecke und Abteilungen schaltet man bei Bedarf dazu
-  var SHOW_START = { objekti: true, biljeske: false, odstrjel: false, odjeli: false };
+  // „lovista“: alle Reviere mit Namen, Nachbargrenzen schwarz, antippbar (Fläche, Art). Ohne sie sind die Nachbargrenzen
+  // nur dünn grau im Kartenbild angedeutet.
+  var SHOW_START = { objekti: true, biljeske: false, odstrjel: false, odjeli: false, lovista: false };
   var show = Object.assign({}, SHOW_START);
 
   function saveLayers() {}
@@ -285,7 +287,7 @@ var Karta = (function () {
 
   /** Ebenen ein- und ausblenden — als Glas-Blatt mit Schaltern (statt abgeschnittener Schalterleiste oben). */
   function openLayers(ctx) {
-    var keys = ['objekti', 'biljeske', 'odstrjel', 'odjeli'];
+    var keys = ['objekti', 'biljeske', 'odstrjel', 'odjeli', 'lovista'];
     UI.openSheet('<h2>' + esc(t('mapLayers')) + '</h2><div class="layer-list">' + keys.map(function (k) {
       return '<label class="switch-row"><span>' + esc(t('layer_' + k)) + '</span><input type="checkbox" class="switch" data-layer="' + k + '"' + (show[k] ? ' checked' : '') + '></label>';
     }).join('') + '</div><p class="hint" style="margin:14px 2px 0">' + esc(t('mapSourceLine')) + '</p>', function (el) {
@@ -293,7 +295,7 @@ var Karta = (function () {
         inp.onchange = function () {
           var k = inp.getAttribute('data-layer');
           show[k] = inp.checked; saveLayers();
-          if (k === 'odjeli') drawOdjeli(); else drawData(ctx);
+          if (k === 'odjeli') drawOdjeli(); else if (k === 'lovista') drawLovista(); else drawData(ctx);
           if (k === 'odjeli' && show.odjeli) UI.toast(t('odjeliLegend'), { timeout: 6000 });
           ebenenMarke();
         };
@@ -303,7 +305,7 @@ var Karta = (function () {
   /** Ebenen-Knopf zeigt einen Punkt, wenn etwas außer den Einrichtungen eingeblendet ist. */
   function ebenenMarke() {
     var b = document.getElementById('fab-layers');
-    if (b) b.classList.toggle('marked', !!(show.odstrjel || show.odjeli || !show.objekti || show.biljeske));
+    if (b) b.classList.toggle('marked', !!(show.odstrjel || show.odjeli || show.lovista || !show.objekti || show.biljeske));
   }
 
   /* ---------- Blickrichtung: Kegel am Standortpunkt und mitdrehender Wind-Kompass ---------- */
@@ -403,12 +405,12 @@ var Karta = (function () {
     return L.divIcon({ className: '', html: '<div class="' + cls + '" style="position:relative"><img alt="" src="' + ICONS.objekt[art] + '" style="transform-origin:50% ' + fussProz + '%"></div>', iconSize: [34, 34], iconAnchor: [17, ay] });
   }
   /** Symbole werden beim Herauszoomen kleiner statt gleich groß zu bleiben (Zoom 16 → volle Größe, Zoom 13 → 70 %). */
-  function groessenFaktor() { var f = Math.max(0, Math.min(1, (map.getZoom() - 12) / 4)); return 0.6 + 0.4 * f; }
+  function groessenFaktor() { var f = Math.max(0, Math.min(1, (map.getZoom() - 12) / 4)); return 0.4 + 0.6 * f; }
   function symbolGroesse() {
     if (!map) return;
     map.getContainer().style.setProperty('--obj-s', groessenFaktor().toFixed(3));
   }
-  /** Messpunkte schrumpfen beim Herauszoomen wie die Symbole (Zoom 16 → volle Größe, Zoom 12 → 60 %). */
+  /** Messpunkte schrumpfen beim Herauszoomen wie die Symbole (Zoom 16 → volle Größe, Zoom 12 → 40 %). */
   function messKreisGroesse() {
     if (!mess || !map) return;
     var f = groessenFaktor(), ls = mess.kreise.getLayers();
@@ -488,6 +490,112 @@ var Karta = (function () {
     } catch (e) { UI.toast(t('mapDataMissing')); }
   }
 
+  /* ---------- Reviere (eigene + Nachbarn): Namen, schwarze Nachbargrenzen, antippen = Infofeld ---------- */
+  async function drawLovista() {
+    if (layers.lovista) { map.removeLayer(layers.lovista); layers.lovista = null; }
+    if (layers.lovistaNamen) { map.removeLayer(layers.lovistaNamen); layers.lovistaNamen = null; }
+    if (!show.lovista || guest()) return;
+    try {
+      var fc = await Geo.loadGeo('lovista'), ng = await Geo.loadGeo('nachbargrenzen');
+      if (!map || !show.lovista) return;
+      var bild = L.latLngBounds(kartenRahmen || [[-90, -180], [90, 180]]);   // Namen nur im Kartenbild
+      var grp = L.featureGroup(), namen = L.layerGroup();
+      // Flächen unsichtbar, aber antippbar
+      var flaechen = L.geoJSON(fc, {
+        style: { stroke: false, fill: true, fillColor: '#000', fillOpacity: 0 },
+        onEachFeature: function (f, layer) {
+          layer.on('click', function () { if (mode === 'messen') return; markLov(layer); openLov(f.properties, layer); });
+          var p = f.properties;
+          if (p._lab && bild.contains(p._lab)) {
+            var m = L.marker(p._lab, { interactive: false, keyboard: false,
+              icon: L.divIcon({ className: 'lov-ime' + (p.art === 'eigen' ? ' eigen' : ''), html: '<span>' + esc(p.naziv).replace(/ ([IVX]+)$/, '&nbsp;$1') + '</span>', iconSize: null }) });
+            var w = String(p.naziv || '').replace(/ ([IVX]+)$/, '\u00a0$1').split(' ');   // „Krndija II“ nie trennen
+            m._lovR = p._r || 0; m._lovN = String(p.naziv || '').length;
+            m._lovN2 = w.length > 1 ? Math.max.apply(null, w.map(function (x) { return x.length; })) : 0;
+            namen.addLayer(m);
+          }
+        }
+      });
+      grp.addLayer(flaechen);
+      var ngIn = linienImRahmen(ng, bild);   // nur im Kartenbild, nicht auf dem Papierrand
+      grp.addLayer(L.geoJSON(ngIn, { interactive: false, style: { color: '#fff', weight: 3.2, opacity: .45, lineCap: 'round', lineJoin: 'round' } }));
+      grp.addLayer(L.geoJSON(ngIn, { interactive: false, style: { color: '#1c1c1a', weight: 1.6, opacity: .9, lineCap: 'round', lineJoin: 'round' } }));
+      layers.lovista = grp.addTo(map);
+      layers.lovistaNamen = namen.addTo(map);
+      namenGroesse();
+      if (layers.odjeli) layers.odjeli.bringToFront();
+      if (layers.reviere) layers.reviere.bringToFront();
+    } catch (e) { UI.toast(t('mapDataMissing')); }
+  }
+  var lovSel = null, lovSelLayer = null, kartenRahmen = null;
+  /**
+   * Reviernamen passend zur Reviergröße: Der Name steht in der Mitte des größten Kreises, der ganz ins Revier passt
+   * (_r in Metern, vorab berechnet). Die Schrift wird so groß, dass der Name in diesen Kreis passt — nie über die Grenze.
+   * Wird sie dafür zu klein, bleibt der Name weg.
+   */
+  function namenGroesse() {
+    if (!map || !layers.lovistaNamen) return;
+    var z = map.getZoom(), mpp = 40075016.686 * Math.cos(map.getCenter().lat * Math.PI / 180) / (256 * Math.pow(2, z));
+    // Eine Einheitsgröße für alle Namen: die größte, die in jedes sichtbare Revier passt (lange Namen dürfen zweizeilig).
+    var alle = [], fs = 14;
+    layers.lovistaNamen.eachLayer(function (m) {
+      var el = m.getElement && m.getElement(); if (!el) return;
+      var d = 2 * m._lovR / mpp * 0.9;
+      var eine = Math.min(d / (Math.max(3, m._lovN) * 0.80), d * 0.35);
+      var zwei = m._lovN2 ? Math.min(d / (Math.max(3, m._lovN2) * 0.80), d * 0.22) : 0;
+      alle.push({ span: el.firstChild, eine: eine, n2: m._lovN2 });
+      fs = Math.min(fs, Math.max(eine, zwei));
+    });
+    fs = Math.max(9, fs);
+    alle.forEach(function (x) {
+      var zw = x.eine < fs && x.n2;
+      x.span.style.display = '';
+      x.span.style.fontSize = fs.toFixed(1) + 'px';
+      x.span.style.whiteSpace = zw ? 'normal' : 'nowrap';
+      x.span.style.width = zw ? (x.n2 * fs * 0.8 + 4).toFixed(0) + 'px' : '';
+    });
+  }
+  /** Linien auf ein Rechteck zuschneiden (Liang–Barsky je Strecke). */
+  function linienImRahmen(fc, b) {
+    var x0 = b.getWest(), x1 = b.getEast(), y0 = b.getSouth(), y1 = b.getNorth(), out = [];
+    function clip(a, c) {
+      var t0 = 0, t1 = 1, dx = c[0] - a[0], dy = c[1] - a[1], p = [-dx, dx, -dy, dy], q = [a[0] - x0, x1 - a[0], a[1] - y0, y1 - a[1]];
+      for (var i = 0; i < 4; i++) {
+        if (p[i] === 0) { if (q[i] < 0) return null; continue; }
+        var r = q[i] / p[i];
+        if (p[i] < 0) { if (r > t1) return null; if (r > t0) t0 = r; } else { if (r < t0) return null; if (r < t1) t1 = r; }
+      }
+      return [[a[0] + t0 * dx, a[1] + t0 * dy], [a[0] + t1 * dx, a[1] + t1 * dy]];
+    }
+    fc.features.forEach(function (f) {
+      var g = f.geometry, linien = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
+      linien.forEach(function (ln) {
+        var cur = null;
+        for (var i = 1; i < ln.length; i++) {
+          var s = clip(ln[i - 1], ln[i]);
+          if (!s) { if (cur) { out.push(cur); cur = null; } continue; }
+          if (cur && cur[cur.length - 1][0] === s[0][0] && cur[cur.length - 1][1] === s[0][1]) cur.push(s[1]);
+          else { if (cur) out.push(cur); cur = [s[0], s[1]]; }
+        }
+        if (cur) out.push(cur);
+      });
+    });
+    return { type: 'FeatureCollection', features: out.map(function (c) { return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: c } }; }) };
+  }
+  function unmarkLov() { if (lovSelLayer && map) map.removeLayer(lovSelLayer); lovSelLayer = null; lovSel = null; }
+  function markLov(layer) {
+    unmarkLov();
+    lovSel = layer;
+    lovSelLayer = L.geoJSON(layer.feature, { interactive: false, style: { color: akzentFarbe(), weight: 4, opacity: 1, fillColor: akzentFarbe(), fillOpacity: .12 } }).addTo(map);
+  }
+  function openLov(p, layer) {
+    var kv = [[t('lovArt'), t('lovArt_' + p.art) || p.art], [t('lovHa'), p.ha != null ? Number(p.ha).toLocaleString(I18n.lang()) + ' ha' : '']]
+      .filter(function (x) { return x[1]; });
+    UI.openSheet('<div class="eyebrow-sm">' + esc(p.broj || '') + '</div><h2>' + esc(p.naziv || '') + '</h2>' +
+      '<dl class="kv">' + kv.map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>' +
+      '<p class="source">' + esc(t('lovSource')) + '</p>', null, { noFocus: true, onClose: unmarkLov });
+  }
+
   // Angetippte Abteilung hervorheben, bis das Infofeld wieder zu ist
   var odjelSel = null;
   function unmarkOdjel(layer) {
@@ -556,6 +664,7 @@ var Karta = (function () {
     watchId = navigator.geolocation.watchPosition(function (p) {
       if (!map) return;
       var ll = [p.coords.latitude, p.coords.longitude];
+      Wetter.setOrt(ll[0], ll[1]);
       if (!meMarker) {
         meMarker = L.marker(ll, { icon: L.divIcon({ className: '', html: '<div class="me-wrap"><div class="me-cone" style="display:none"></div><div class="me-dot"></div></div>', iconSize: [72, 72], iconAnchor: [36, 36] }), interactive: false, zIndexOffset: 1000 }).addTo(map);
         applyHeading();
@@ -574,6 +683,7 @@ var Karta = (function () {
   function stopLocate() {
     if (watchId !== null) navigator.geolocation.clearWatch(watchId);
     watchId = null;
+    Wetter.setOrt(null);
     setFollow(false);
   }
 
@@ -842,6 +952,7 @@ var Karta = (function () {
     catch (e) { el.querySelector('#map').innerHTML = UI.emptyState('map', t('mapDataMissing'), t('mapDataMissingText')); return; }
     if (!document.getElementById('map')) return; // inzwischen weiter navigiert
     grenzen = L.latLngBounds(meta.bounds).pad(KARTE_RAND);
+    kartenRahmen = meta.rahmen || meta.bounds;
     map = L.map('map', { zoomControl: false, attributionControl: true, zoomSnap: 0.25, wheelPxPerZoomLevel: 45, wheelDebounceTime: 10, bounceAtZoomLimits: false, minZoom: meta.minZoom, maxZoom: 18, maxBounds: grenzen, maxBoundsViscosity: 0.6, preferCanvas: true });
     kartenGrenzen(map, meta, zentrieren);
     rahmenMaske(map, meta);
@@ -867,11 +978,20 @@ var Karta = (function () {
     map.on('moveend', function () { try { sessionStorage.setItem('seona_map_view', JSON.stringify({ c: map.getCenter(), z: map.getZoom() })); } catch (e) {} });
 
     if (!guest()) try {
-      var rev = await Geo.loadGeo('reviere');
-      // dunkle Unterlage + Linie in Revierfarbe: auf heller wie dunkler Karte klar lesbar
-      L.geoJSON(rev, { interactive: false, style: { color: '#14110d', weight: 6, opacity: .35, fillOpacity: 0 } }).addTo(map);
-      layers.reviere = L.geoJSON(rev, { interactive: false, style: function (f) { return { color: revierFarbe(f.properties), weight: 3, opacity: .95, fillOpacity: 0 }; } }).addTo(map);
-    } catch (e) {}
+      // Grenzlinien der Feldkarte: feiner heller Rand + Moos (alle drei Reviere gleich)
+      var gl = await Geo.loadGeo('grenzen'), rg = L.featureGroup(), rund = { lineCap: 'round', lineJoin: 'round' };
+      rg.addLayer(L.geoJSON(gl, { interactive: false, style: Object.assign({ color: '#fff', weight: 4, opacity: .5 }, rund) }));
+      gl.features.forEach(function (f) {
+        rg.addLayer(L.geoJSON(f, { interactive: false, style: Object.assign({ color: revierFarbe({ broj: f.properties.revier }), weight: 2, opacity: 1 }, rund) }));
+      });
+      layers.reviere = rg.addTo(map);
+    } catch (e) {
+      try { // Rückfall: Revierflächen
+        var rev = await Geo.loadGeo('reviere');
+        layers.reviere = L.geoJSON(rev, { interactive: false, style: function (f) { return { color: revierFarbe(f.properties), weight: 2, opacity: .95, fillOpacity: 0 }; } }).addTo(map);
+      } catch (e2) {}
+    }
+    drawLovista();
     drawOdjeli();
     drawData(ctx);
 
@@ -892,6 +1012,7 @@ var Karta = (function () {
     });
     map._punkte = map.getZoom() <= PUNKT_BIS;
     map.on('zoom', symbolGroesse);
+    map.on('zoomend', namenGroesse);
     symbolGroesse();
     el.querySelector('#fab-full').onclick = function () { setFull(!isFull()); };
     var add = el.querySelector('#fab-add');

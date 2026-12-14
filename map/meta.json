@@ -11,12 +11,12 @@
  ],
  "reviere": [
   [
-   45.412758,
-   17.884258
+   45.412624,
+   17.884145
   ],
   [
-   45.491336,
-   18.029218
+   45.491369,
+   18.029583
   ]
  ],
  "center": [
@@ -26,8 +26,8 @@
  "minZoom": 11,
  "maxNativeZoom": 16,
  "tiles": 1163,
- "quelle": "QField-Feldkarte Loviste_GMOT_Feldkarte.qgs (70_Karten/80_Fachlayer/90_QField), gerendert mit QGIS",
- "gebaut": "2026-10-02",
+ "quelle": "Feldkarte 99_fieldapp (jagdkonzession_qfield.zip, 70_Karten/80_Fachlayer), gerendert mit QGIS",
+ "gebaut": "2026-12-14",
  "rahmen": [
   [
    45.40888,
@@ -38,5 +38,6 @@
    18.03577
   ]
  ],
- "rahmenHinweis": "Gerades Rechteck (Nord oben) im Kartenbild; das QField-Bild ist in HTRS96/TM zugeschnitten und daher in der App um ~1° gedreht. Außerhalb deckt die App mit Papierfarbe ab (karta.js: rahmenMaske)."
+ "rahmenHinweis": "Gerades Rechteck (Nord oben) im Kartenbild; das QField-Bild ist in HTRS96/TM zugeschnitten und daher in der App um ~1\u00b0 gedreht. Au\u00dferhalb deckt die App mit Papierfarbe ab (karta.js: rahmenMaske).",
+ "tiles_gast": 1163
 }
