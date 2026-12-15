@@ -1,14 +1,14 @@
 /**
  * Service Worker: hält die App offline verfügbar.
  *  - App-Shell (Dateien unten) wird beim Installieren gecacht, cache-first.
- *  - Kartenkacheln und Kartendaten: eigener Cache (seona-karta-v5), gefüllt über
+ *  - Kartenkacheln und Kartendaten: eigener Cache (seona-karta-v6), gefüllt über
  *    „Karte offline speichern" oder beim Anschauen; cache-first.
  *  - Aufrufe der Apps-Script-API (andere Domain, POST) werden nie gecacht.
  * Bei jeder Änderung an App-Dateien CACHE_VERSION hochzählen — sonst sehen installierte Handys
  * die neue Version nicht. Die App zeigt dann „Dostupna je nova verzija — Osvježi".
  */
-var CACHE_VERSION = 'seona-v165';
-var MAP_CACHE = 'seona-karta-v5';
+var CACHE_VERSION = 'seona-v166';
+var MAP_CACHE = 'seona-karta-v6';
 var SHELL = [
   './', 'index.html', 'styles.css', 'config.js', 'manifest.webmanifest',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'vendor/qrcode/qrcode.min.js',

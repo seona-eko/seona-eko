@@ -4,7 +4,7 @@
  * Einrichtungen werden über ein Fadenkreuz in der Kartenmitte eingetragen (einhändig bedienbar).
  */
 var MapOffline = (function () {
-  var CACHE = 'seona-karta-v5';
+  var CACHE = 'seona-karta-v6';
   // Alle nutzen tiles_gast/ (QField-Karte ohne eingebrannte Reviergrenzen). Die Grenzen zeichnet die App fürs Team selbst
   // (Farben passend zur App, siehe REVIER_FARBE). tiles/ (mit Grenzen in QField-Farben) bleibt nur als Reserve liegen.
   function prefix() { return 'tiles_gast'; }

@@ -1,12 +1,12 @@
 {
  "bounds": [
   [
-   45.40691217925693,
-   17.87523884786378
+   45.39648,
+   17.85981
   ],
   [
-   45.49748515297881,
-   18.03871137474791
+   45.50776,
+   18.05371
   ]
  ],
  "reviere": [
@@ -27,17 +27,17 @@
  "maxNativeZoom": 16,
  "tiles": 1163,
  "quelle": "Feldkarte 99_fieldapp (jagdkonzession_qfield.zip, 70_Karten/80_Fachlayer), gerendert mit QGIS",
- "gebaut": "2026-12-14",
+ "gebaut": "2026-12-15",
  "rahmen": [
   [
-   45.40888,
-   17.87759
+   45.39648,
+   17.85981
   ],
   [
-   45.4957,
-   18.03577
+   45.50776,
+   18.05371
   ]
  ],
- "rahmenHinweis": "Gerades Rechteck (Nord oben) im Kartenbild; das QField-Bild ist in HTRS96/TM zugeschnitten und daher in der App um ~1\u00b0 gedreht. Au\u00dferhalb deckt die App mit Papierfarbe ab (karta.js: rahmenMaske).",
- "tiles_gast": 1163
+ "rahmenHinweis": "Gr\u00f6\u00dftes gerades Rechteck (Nord oben) innerhalb des Feldkarten-Rasters (HTRS96/TM, in WGS84 um ~1\u00b0 gedreht).",
+ "tiles_gast": 1512
 }
