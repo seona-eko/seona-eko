@@ -23,6 +23,8 @@ var Hinweis = (function () {
     a = String(a || '').toLowerCase().trim(); b = String(b || '').toLowerCase().trim();
     return a === b || b.indexOf(a + ' ') === 0 || a.indexOf(b + ' ') === 0;
   }
+  /** Abschüsse haben kein updatedAt: Eintragszeit vom Server („2026-12-17T09:45“, Ortszeit). */
+  function eintragZeit(v) { var ms = v ? new Date(String(v).replace(' ', 'T')).getTime() : NaN; return isNaN(ms) || ms > Date.now() + 864e5 ? 0 : ms; }
   function zeitText(ts) {
     if (!ts) return '';
     var min = Math.round((Date.now() - ts) / 60000);
@@ -45,7 +47,7 @@ var Hinweis = (function () {
       if (pS[r.id] || r.deleted || !frisch(r.datum)) return;
       // Oben steht, wer eingetragen hat (Server: unio); der Erleger nur unten, wenn es jemand anderes ist.
       var upis = wer({ updatedBy: r.unio }), lovac = String(r.lovac || '').trim();
-      add({ id: 'odstrjel:' + r.id, icon: ICONS.forSpecies(r.vrsta), kat: t('hwStrecke'), wer: upis || lovac, ts: r.updatedAt,
+      add({ id: 'odstrjel:' + r.id, icon: ICONS.forSpecies(r.vrsta), kat: t('hwStrecke'), wer: upis || lovac, ts: r.updatedAt || eintragZeit(r.vrijeme),
         titel: t('hwNeu', { t: stueck(r) }),
         sub: [upis && lovac && !gleichePerson(upis, lovac) ? lovac : '', Strecke.shortLov(r.lokacija), I18n.nacin(r.nacinLova)].filter(Boolean).join(' · '),
         ziel: { go: '#/odstrjel', strecke: r.id } });
