@@ -809,8 +809,8 @@ a.row:active,button.row:active,.row[data-id]:active{background:color-mix(in srgb
 /* Dunkel: Filter je Zoomstufe (Kachel-Container), nicht auf der ganzen Kachel-Ebene. Die Ebene wird nach starkem Zoomen riesig
    (alte Stufen bleiben vergrößert stehen), und Safari zeichnete den Filter dann nur noch stückweise: Streifen hell oder schwarz.
    Ein Container ist in eigenen Koordinaten klein (er wird nur per transform vergrößert); je Kachel gäbe es Linien an den Kanten. */
-:root[data-theme="dark"] .leaflet-tile-pane .leaflet-tile-container{filter:saturate(.62) brightness(.72) contrast(1.08);}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .leaflet-tile-pane .leaflet-tile-container{filter:saturate(.62) brightness(.72) contrast(1.08);}}
+:root[data-theme="dark"] .leaflet-tile-pane .leaflet-tile-container{filter:saturate(.72) brightness(.86) contrast(1.04);}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .leaflet-tile-pane .leaflet-tile-container{filter:saturate(.72) brightness(.86) contrast(1.04);}}
 
 /* Glückwunsch nach dem Eintragen eines Abschusses */
 #done .done-cheer{font-family:var(--font-display);font-weight:500;font-size:1.7rem;letter-spacing:.02em;color:var(--accent);margin:10px 0 0;line-height:1.1;}
