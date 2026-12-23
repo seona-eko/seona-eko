@@ -18,6 +18,11 @@ var Hinweis = (function () {
 
   function byId(list) { var m = {}; (list || []).forEach(function (r) { m[r.id] = r; }); return m; }
   function wer(rec) { return String(rec && rec.updatedBy || '').replace(/^Aplikacija\s*·?\s*/, '').trim(); }
+  /** „Dominik" und „Dominik Horvat" gelten als dieselbe Person (Gerätename oft nur Vorname). */
+  function gleichePerson(a, b) {
+    a = String(a || '').toLowerCase().trim(); b = String(b || '').toLowerCase().trim();
+    return a === b || b.indexOf(a + ' ') === 0 || a.indexOf(b + ' ') === 0;
+  }
   function zeitText(ts) {
     if (!ts) return '';
     var min = Math.round((Date.now() - ts) / 60000);
@@ -38,8 +43,11 @@ var Hinweis = (function () {
     function add(h) { h.at = Number(h.ts) || jetzt; out.push(h); }
     (next.strecke || []).forEach(function (r) {
       if (pS[r.id] || r.deleted || !frisch(r.datum)) return;
-      add({ id: 'odstrjel:' + r.id, icon: ICONS.forSpecies(r.vrsta), kat: t('hwStrecke'), wer: r.lovac || wer(r), ts: r.updatedAt,
-        titel: t('hwNeu', { t: stueck(r) }), sub: [Strecke.shortLov(r.lokacija), I18n.nacin(r.nacinLova)].filter(Boolean).join(' · '),
+      // Oben steht, wer eingetragen hat (Server: unio); der Erleger nur unten, wenn es jemand anderes ist.
+      var upis = wer({ updatedBy: r.unio }), lovac = String(r.lovac || '').trim();
+      add({ id: 'odstrjel:' + r.id, icon: ICONS.forSpecies(r.vrsta), kat: t('hwStrecke'), wer: upis || lovac, ts: r.updatedAt,
+        titel: t('hwNeu', { t: stueck(r) }),
+        sub: [upis && lovac && !gleichePerson(upis, lovac) ? lovac : '', Strecke.shortLov(r.lokacija), I18n.nacin(r.nacinLova)].filter(Boolean).join(' · '),
         ziel: { go: '#/odstrjel', strecke: r.id } });
     });
     (next.wildbret || []).forEach(function (w) {
