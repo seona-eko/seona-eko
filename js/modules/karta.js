@@ -216,8 +216,8 @@ function rahmenMaske(map, meta) {
   }).addTo(map);
 }
 
-/** Reviergrenzen wie in der Feldkarte 99_fieldapp, etwas gedämpft: Gazije violett · Gornja Motičina rot · Klanac blau. */
-var REVIER_FARBE = { 'XIV/189': '#33402c', 'XIV/191': '#33402c', 'XIV/192': '#33402c' };   // Moos wie die App
+/** Reviergrenzen: alle drei Reviere dunkelorange (Nutzerwahl 23.12.2026), mit hellem Rand darunter. */
+var REVIER_FARBE = { 'XIV/189': '#c4581a', 'XIV/191': '#c4581a', 'XIV/192': '#c4581a' };   // Dunkelorange: hell und dunkel gut sichtbar
 function revierFarbe(p) { return REVIER_FARBE[p && p.broj] || (p && p.boja) || '#e0995c'; }
 
 var EBENEN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/></svg>';
