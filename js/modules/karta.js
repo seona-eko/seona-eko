@@ -519,7 +519,7 @@ var Karta = (function () {
       grp.addLayer(flaechen);
       var ngIn = linienImRahmen(ng, bild);   // nur im Kartenbild, nicht auf dem Papierrand
       grp.addLayer(L.geoJSON(ngIn, { interactive: false, style: { color: '#fff', weight: 3.2, opacity: .45, lineCap: 'round', lineJoin: 'round' } }));
-      grp.addLayer(L.geoJSON(ngIn, { interactive: false, style: { color: '#1c1c1a', weight: 1.6, opacity: .9, lineCap: 'round', lineJoin: 'round' } }));
+      grp.addLayer(L.geoJSON(ngIn, { interactive: false, style: { color: REVIER_FARBE['XIV/191'], weight: 1.6, opacity: .9, lineCap: 'round', lineJoin: 'round' } }));
       layers.lovista = grp.addTo(map);
       layers.lovistaNamen = namen.addTo(map);
       namenGroesse();
